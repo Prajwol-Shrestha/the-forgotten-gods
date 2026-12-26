@@ -3,13 +3,16 @@ import { cameraTuning, type CameraRig } from '../game/camera'
 import { movementTuning } from '../game/controller'
 import type { PlayerSystem } from '../game/player'
 import type { Game, System, Zone } from '../game/runtime'
+import type { Session } from '../game/session'
+import type { AssetCache } from '../engine/assets'
+import { leakCheck } from './leakCheck'
 
 /**
  * Dev-only tuning panel + perf overlay (` toggles both). Loaded via dynamic
  * import under import.meta.env.DEV, so neither lil-gui nor this file ships.
  * The overlay is plain DOM updated twice a second, not React.
  */
-export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig): void {
+export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig, session: Session, assets: AssetCache): void {
   const gui = new GUI({ title: 'Aethra dev (`)' })
   const signal = game.signal
 
@@ -80,6 +83,11 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
       } }, name)
     }
   }
+  const sf = gui.addFolder('Session')
+  sf.add({ 'save (auto slot)': () => session.save('auto') }, 'save (auto slot)')
+  sf.add({ 'load (auto slot)': () => session.load('auto').then((w) => w.forEach((x) => console.warn('[save]', x)), (e: Error) => alert(e.message)) }, 'load (auto slot)')
+  sf.add({ 'leak check ×5': () => leakCheck(game, session, assets).then((r) => console.log('[leak-check]', r)) }, 'leak check ×5')
+  sf.close()
   move.close()
   cam.close()
 

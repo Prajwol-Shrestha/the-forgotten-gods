@@ -4,9 +4,8 @@ import { CameraRig } from './game/camera'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
-import { zoneBuilder } from './game/zoneLoader'
+import { Session } from './game/session'
 import { AssetCache } from './engine/assets'
-import { formatIssue } from './engine/level'
 import { BINDINGS_KEY, parseBindings } from './engine/bindings'
 import { App } from './ui/App'
 
@@ -21,8 +20,8 @@ rig = new CameraRig(game.camera, game.input, () => player.visual.position, () =>
 game.addSystem(player)
 game.addSystem(rig)
 const assets = new AssetCache()
-const testCourse = zoneBuilder('test_course', assets, (issues) => game.reportIssues(issues.map(formatIssue)))
-void game.enterZone(testCourse)
+const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
+void session.enter('test_course')
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -31,8 +30,8 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, testCourse } })
-  void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!))
+  Object.assign(window, { __aethra: { game, player, rig, assets, session } })
+  void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
 }
 
 createRoot(document.getElementById('root')!).render(
