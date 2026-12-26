@@ -145,7 +145,7 @@ Your first play rated everything 3/5. The feel pass addressed three of the four 
   - jog ≈ 3.2 m/s and sprint ≈ 4.05 m/s (2×range estimate; their ground-contact samples were too few).
   - At your walk speed of 1.8 m/s the walk clip plays 1.48× fast. That's slightly hurried, but the feet stay planted. If it looks rushed, try `walkSpeed` 1.4–1.5 in the panel.
 - **Verified in the browser:** the GLB loads, faces the correct way (corrected 180°), walks with blended clips, and the camera, fade and lean all work with it.
-- **Not yet checked:** foot sliding judged by eye at every speed, and how it looks in motion. That's your replay.
+- **Accepted** by the user ("looks fine") as the traveller stand-in.
 
 ## 5. Performance
 
