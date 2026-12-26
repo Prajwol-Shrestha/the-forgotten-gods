@@ -4,7 +4,9 @@ the neutral 'Mannequin' mesh, its armature, and only the clips the game uses.
 
 Run headless (Blender 4.2+):
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup \
-    --python tools/trim_character.py -- <UAL1_Standard.glb> <out.glb>
+    --python tools/trim_character.py -- <UAL1_Standard.glb> asset-src/exports/traveller.glb
+
+Then `npm run assets` compresses it into public/assets/characters/.
 """
 import sys
 import bpy

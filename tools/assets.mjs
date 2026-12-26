@@ -1,0 +1,53 @@
+/**
+ * Asset pipeline v1:  npm run assets
+ *
+ *   1. Blender (headless) rebuilds generated sources into asset-src/exports/
+ *      (skipped with a note if Blender isn't installed; set BLENDER to override the path).
+ *   2. glTF-Transform writes runtime files into public/assets/:
+ *      - zones: dedup only (lossless). Not quantized: the runtime merges static
+ *        meshes and bakes transforms, which quantized vertices can't hold.
+ *      - characters: dedup + meshopt compression (quantized; decoded by three's MeshoptDecoder).
+ *
+ * KTX2 textures: not yet; no asset has textures. Add when real art arrives.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { NodeIO } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { dedup, meshopt } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
+
+const BLENDER = process.env.BLENDER ?? '/Applications/Blender.app/Contents/MacOS/Blender'
+const EXPORTS = 'asset-src/exports'
+
+const ASSETS = [
+  { source: `${EXPORTS}/test_course.glb`, out: 'public/assets/zones/test_course.glb', kind: 'zone' },
+  { source: `${EXPORTS}/traveller.glb`, out: 'public/assets/characters/traveller.glb', kind: 'character' },
+]
+
+function blender(script, ...args) {
+  execFileSync(BLENDER, ['-b', '--factory-startup', '--python', script, '--', ...args], { stdio: ['ignore', 'ignore', 'inherit'] })
+}
+
+if (existsSync(BLENDER)) {
+  console.log('blender: building test course + broken fixture')
+  blender('tools/build_test_course.py', EXPORTS)
+  blender('tools/build_test_course.py', '.', '--broken', 'src/engine/__fixtures__/broken_zone.glb')
+} else {
+  console.log(`blender: not found at ${BLENDER}; using committed exports`)
+}
+
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready])
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })
+
+const kb = (path) => (statSync(path).size / 1024).toFixed(0)
+for (const a of ASSETS) {
+  const doc = await io.read(a.source)
+  const transforms = a.kind === 'character' ? [dedup(), meshopt({ encoder: MeshoptEncoder, level: 'medium' })] : [dedup()]
+  await doc.transform(...transforms)
+  mkdirSync(a.out.slice(0, a.out.lastIndexOf('/')), { recursive: true })
+  await io.write(a.out, doc)
+  console.log(`${a.kind.padEnd(9)} ${a.source} (${kb(a.source)} kB) -> ${a.out} (${kb(a.out)} kB)`)
+}

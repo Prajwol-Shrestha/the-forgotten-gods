@@ -1,5 +1,11 @@
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { Disposer } from './disposer'
+
+/** The one GLTFLoader setup: meshopt-compressed assets (npm run assets) decode here. */
+export function createGltfLoader(): GLTFLoader {
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+}
 
 /**
  * Reference-counted GLB cache (architecture §22.1). acquire() loads once and
@@ -10,7 +16,7 @@ import { Disposer } from './disposer'
 export class AssetCache {
   private readonly entries = new Map<string, { promise: Promise<GLTF>; refs: number; disposer: Disposer }>()
 
-  constructor(private readonly loader = new GLTFLoader()) {}
+  constructor(private readonly loader = createGltfLoader()) {}
 
   acquire(url: string): Promise<GLTF> {
     let entry = this.entries.get(url)

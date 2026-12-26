@@ -1,5 +1,5 @@
 import { AnimationAction, AnimationMixer, Group, Material, Mesh, MeshStandardMaterial, Object3D } from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { createGltfLoader } from '../engine/assets'
 
 /** What the player system needs from any traveller figure. */
 export interface Figure {
@@ -41,7 +41,7 @@ const PALETTE: Record<string, number> = { M_Main: 0x7a6f5e, M_Joints: 0x4b4540 }
 
 /** Loads the traveller GLB (Quaternius UAL mannequin, CC0; trimmed by tools/trim_character.py). */
 export async function loadTraveller(url: string): Promise<Figure> {
-  const gltf = await new GLTFLoader().loadAsync(url)
+  const gltf = await createGltfLoader().loadAsync(url)
   return new GltfCharacter(gltf.scene, gltf.animations)
 }
 

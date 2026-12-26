@@ -3,7 +3,8 @@ Builds the Stage 2/3 greybox test course in Blender and exports it.
 
   Blender -b --factory-startup --python tools/build_test_course.py -- <out_dir> [--broken <file.glb>]
 
-Writes <out_dir>/test_course.glb and asset-src/levels/test_course.blend.
+Writes <out_dir>/test_course.glb (normally asset-src/exports/, then `npm run assets`
+optimises it into public/) and asset-src/levels/test_course.blend.
 With --broken, instead writes a small deliberately broken level for the
 validator test. Coordinates below are in three.js space (Y up, -Z forward)
 and converted to Blender's Z-up on creation.
