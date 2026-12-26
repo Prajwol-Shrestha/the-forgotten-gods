@@ -15,7 +15,7 @@ Labels: **Measured** = run and observed. **Not measured** = still needs your mac
 | Is a physics engine needed? | **No.** The three.js `Octree` + `Capsule` addons handle every collision case in the course. three-mesh-bvh and Rapier were not needed. |
 | Does the runtime architecture hold up? | **Yes, with one controller redesign** (§4.1) and one workaround for an Octree bug (§4.2). |
 | Does movement *feel* good? | **Not yet known.** The mechanics are correct and tunable, but feel can only be judged by you playing it (§6). |
-| Performance on your Mac? | **Not measured.** The browser pane I can drive is throttled to 1 fps in the background, so my frame rates are meaningless. CPU cost per frame was measured (§5). |
+| Performance on your Mac? | **Holds 60 fps** (user-reported, default settings). p95/worst frame times and the exact Mac model are still to record (§5). |
 
 ## 2. What was built
 
@@ -129,7 +129,7 @@ In the throttled 1 fps pane, every frame ran the 5-step cap and dropped the rest
 | Triangles | 3–5k | Trivial |
 | Zone build (geometry + Octree) | 84 ms | Measured in the throttled pane |
 | Production JS | 811 kB raw / **215 kB gzip** | Most of it is three.js. Over Vite's 500 kB warning, but fine for a game |
-| FPS on your Mac | **Not measured** | Pane throttled to 1 fps |
+| FPS on your Mac | **60 (display cap)**, reported by user | Default settings (pixel ratio 1, shadows on). p95/worst and exact model still to record |
 
 **Recommended:** merge static level meshes per material when loading real levels. That brings draw calls down to tens, which matters for Intel integrated graphics.
 
