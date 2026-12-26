@@ -1,4 +1,4 @@
-import { Material, Mesh, Object3D, Texture } from 'three'
+import { BufferGeometry, Material, Object3D, Texture } from 'three'
 
 type Releasable = { dispose(): void } | (() => void)
 
@@ -36,9 +36,10 @@ export class Disposer {
       this.track(r)
     }
     root.traverse((o) => {
-      if (!(o instanceof Mesh)) return
-      once(o.geometry)
-      const mats: Material[] = Array.isArray(o.material) ? o.material : [o.material]
+      const { geometry, material } = o as { geometry?: BufferGeometry; material?: Material | Material[] }
+      if (geometry) once(geometry)
+      if (!material) return
+      const mats: Material[] = Array.isArray(material) ? material : [material]
       for (const m of mats) {
         once(m)
         for (const v of Object.values(m)) if (v instanceof Texture) once(v)

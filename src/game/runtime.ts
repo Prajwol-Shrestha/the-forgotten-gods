@@ -1,6 +1,7 @@
-import { Color, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { Disposer } from '../engine/disposer'
 import { Input } from '../engine/input'
+import type { CollisionWorld } from '../engine/collision'
 import { Loop } from '../engine/loop'
 import { applyPixelRatio, createRenderer, type RenderSettings } from '../engine/renderer'
 import { createStore, type Store } from '../ui/store'
@@ -16,7 +17,11 @@ export interface Zone {
   id: string
   root: Group
   disposer: Disposer
+  collision: CollisionWorld
   spawn: Vector3
+  /** Facing at spawn, radians around Y (0 = -Z). */
+  spawnFacing: number
+  fog?: Fog
 }
 
 export type ZoneBuilder = (disposer: Disposer) => Omit<Zone, 'disposer'>
@@ -82,6 +87,7 @@ export class Game implements GameApi {
     const disposer = new Disposer()
     const zone: Zone = { ...build(disposer), disposer }
     this.scene.add(zone.root)
+    this.scene.fog = zone.fog ?? null
     this.zone = zone
     for (const s of this.systems) s.enterZone?.(zone)
     return zone
@@ -92,6 +98,7 @@ export class Game implements GameApi {
     if (!zone) return
     for (let i = this.systems.length - 1; i >= 0; i--) this.systems[i]!.exitZone?.(zone)
     this.scene.remove(zone.root)
+    this.scene.fog = null
     zone.disposer.dispose()
     this.zone = null
   }
