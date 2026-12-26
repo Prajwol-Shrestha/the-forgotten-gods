@@ -17,7 +17,7 @@ game.enterZone(buildTestCourse)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig } })
+  Object.assign(window, { __aethra: { game, player, rig, buildTestCourse } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!))
 }
 

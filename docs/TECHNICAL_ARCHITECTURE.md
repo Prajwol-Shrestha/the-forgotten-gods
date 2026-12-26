@@ -217,7 +217,7 @@ React components subscribe with `useSyncExternalStore(store.subscribe, selector)
 
 ### 8.1 Collision [INVESTIGATE]
 - Collision world built from `COL_*` meshes at zone load: **three.js Octree** first, three-mesh-bvh as fallback (spike in the stack doc §3).
-- Our movement code: capsule sweep and push-out; step-up probe; slope limit; ground snap; no tunnelling (substeps if the speed per frame exceeds the capsule radius).
+- Our movement code: floating capsule with sub-stepped horizontal push-out, ground rays for step-up/slope/snap; no tunnelling (sub-steps ≤ radius × 0.5). *(Revised after Stage 2; was a capsule push-out + step-up probe.)*
 - Triggers: box tests against `TRIG_*` volumes.
 
 ### 8.2 Player controller
@@ -613,7 +613,7 @@ each animation frame:
 |---|---|
 | Input | Raw keyboard and mouse events are collected between frames and turned into **actions** (`move`, `run`, `interact`…). Mouse movement accumulates while pointer lock is active. Input is ignored when a UI panel has focus |
 | Intent | The controller turns actions into desired velocity, relative to the camera's yaw: acceleration and deceleration curves, walk by default, run on hold |
-| Collision | Capsule sweep against the collision structure, with **substeps** when movement per step exceeds the capsule radius. Push-out along contact normals; **step-up probe** (up to ~0.3 m); **slope limit** (~35°) from the contact normal; **ground snap** probe downward |
+| Collision | *(Revised after the Stage 2 test; see TECH_TEST_RESULTS.md.)* **Floating capsule:** the collision capsule starts `stepHeight` (0.35 m) above the feet, so steps and uneven ground never touch it. A **5-ray downward footprint** places the feet on the ground. Horizontal movement is **sub-stepped** (≤ radius × 0.5 per sub-step) with push-out along horizontal contact normals; ceilings push down. **Slope limit** (38°) comes from the ground-ray normal: steeper ground undoes the horizontal move. **Ground snap** reaches 0.45 m down while grounded. |
 | Commit | Final position written to the traveller's transform; facing turns toward movement direction; speed and grounded state passed to animation; **noise level** published for the lake-dwellers |
 | Camera | Yaw and pitch from accumulated mouse delta (pitch clamped) → pivot at shoulder height → spring arm toward the desired distance → **sphere cast** from pivot to the camera position; the arm shortens instantly on a hit and eases back out smoothly. The mode blend (explore / inspect / dialogue / combat) is applied last |
 | Interaction | At ~15 Hz: candidates = registry entries within ~3 m whose `when` condition holds → score by angle to camera forward and distance → line-of-sight ray → **hysteresis** (a new target must beat the current one by a margin) so the prompt doesn't flicker between two close objects → the prompt is published to the UI **only when the focused target changes** |

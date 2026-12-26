@@ -1,0 +1,173 @@
+# Stage 2 Technical Test: Results
+
+**Status:** Ready for your review. Vertical slice implementation is **not** started and waits for your approval (Roadmap Stage 2 gate).
+**Branch:** `stage-2-tech-test`, 7 commits on top of the docs commit. Nothing is merged to `main`.
+**Date:** 2026-12-26
+
+Labels: **Measured** = run and observed. **Not measured** = still needs your machine or your judgement. **Recommended** = my proposal, not yet decided.
+
+---
+
+## 1. Summary
+
+| Question | Answer |
+|---|---|
+| Is a physics engine needed? | **No.** The three.js `Octree` + `Capsule` addons handle every collision case in the course. three-mesh-bvh and Rapier were not needed. |
+| Does the runtime architecture hold up? | **Yes, with one controller redesign** (§4.1) and one workaround for an Octree bug (§4.2). |
+| Does movement *feel* good? | **Not yet known.** The mechanics are correct and tunable, but feel can only be judged by you playing it (§6). |
+| Performance on your Mac? | **Not measured.** The browser pane I can drive is throttled to 1 fps in the background, so my frame rates are meaningless. CPU cost per frame was measured (§5). |
+
+## 2. What was built
+
+All of it follows architecture §22, so none of it is throwaway.
+
+- **Fixed 60 Hz loop:** accumulator, catch-up limit (≤ 5 steps per frame; the remaining backlog is dropped), render interpolation (`src/engine/loop.ts`).
+- **`Game` runtime outside React:**
+  - systems lifecycle;
+  - a zone `Disposer` per zone;
+  - pointer lock → explore/paused mode;
+  - pauses when the tab is hidden;
+  - React only draws the start/pause overlay, through the custom store (`src/game/runtime.ts`, `src/ui/`).
+- **Collision world** over three's Octree, built only from meshes on the collision layer (named `COL_*`) (`src/engine/collision.ts`).
+- **Character controller:** walk 1.8 m/s, run 4.4 m/s, eased acceleration and turning, steps, slopes, ground snap, ledges, ceilings (`src/game/controller.ts`).
+- **Player system:**
+  - movement relative to the camera;
+  - interpolated visuals;
+  - visual smoothing of step-ups (`src/game/player.ts`).
+- **Spring-arm camera:**
+  - mouse look with pitch limits;
+  - shoulder offset that pulls in near walls;
+  - 5-ray collision (snaps in, eases out);
+  - explore/inspect modes on `C`, blending distance, shoulder and FOV (`src/game/camera.ts`).
+- **Greybox mannequin:** idle/walk/run on an `AnimationMixer`, blended by speed (`src/game/mannequin.ts`).
+- **Test course**, built in code (`src/content/testCourse.ts`):
+  - stairs with 0.15 / 0.25 / 0.40 m steps;
+  - ramps at 20° / 30° / 40°;
+  - a 1.5 m ledge;
+  - a 0.9 m doorway;
+  - a 1 m corridor;
+  - a 2.2 m low-ceiling room with furniture;
+  - outdoor clutter;
+  - uneven terrain;
+  - pace pillars every 5 m.
+- **Dev tools** (dev builds only, absent from the production bundle):
+  - lil-gui panel with every movement and camera value live, render toggles, and teleports to each station;
+  - perf overlay as plain DOM (no React renders);
+  - backtick toggles both.
+
+**Deviations from the plan:**
+- **Course built in code, not exported from Blender.** Blender isn't installed here. Solids still use `COL_*` names, but the Blender → GLB → validation path is **untested**.
+- **Character is a greybox mannequin, not a CC0 model.** Downloading assets needs your OK. The mixer, cross-fade and cleanup paths are exercised the same way a GLB character would exercise them.
+
+## 3. Automated tests (Measured)
+
+`npm test`: **23/23 pass.**
+
+| Area | Tests |
+|---|---|
+| Loop (6) | 60 Hz → 1 step; 30 fps → 2 steps; 120 fps interpolation alpha; freeze capped at 5 steps with backlog dropped; time conserved; negative frame time ignored |
+| Disposer (4) | reverse order, AbortSignal, shared resources disposed once, track after dispose throws |
+| Collision (2) | unmarked meshes ignored; **regression:** surface on the Octree's max bounds is hit |
+| Controller (11) | lands and grounds; reaches walk speed and stops; stopped by a wall; **no tunnelling through a 5 cm wall at run speed**; climbs a 0.25 m step; blocked by a 0.45 m step; stands still on 30° (no sliding); climbs 30° but not 45°; stays grounded walking down stairs; drops off a ledge and lands; doesn't pass under a low ceiling edge |
+
+`npm run build` and `tsc` (strict) are clean.
+
+## 4. Findings
+
+### 4.1 Controller redesigned to a "floating capsule" (architecture changed)
+
+The approved design was a capsule push-out plus a step-up retry. In testing it **failed to climb steps reliably**: the retry measured too little progress against the step's vertical face and gave up.
+
+I replaced it with a well-known pattern:
+- The capsule starts 0.35 m above the feet, so steps, thresholds and bumps never touch it.
+- Downward rays place the feet on the ground.
+- Slope limits come from the ground-ray normal.
+
+The result is simpler and passed every test. Architecture §22 / collision row and §6 are updated and marked as revised.
+
+**Trade-off:** obstacles lower than 0.35 m are stepped over and never block. Very low walls must be taller than 0.35 m, or have their own blocker. This is the same limit as any step height.
+
+### 4.2 three.js Octree bug, worked around
+
+The Octree pads its root bounding box only on the min side. Ray queries therefore **miss surfaces that lie exactly on the max bounds**: the highest platform in a level reports no floor. A 5-line subclass pads the max side, and a regression test covers it.
+
+**Watch for:** a three.js upgrade could change this code.
+
+### 4.3 Camera
+
+**Measured:**
+- No clipping through walls in the corridor, doorway or low room.
+- In the 2.2 m room the camera dropped from 2.43 m to 1.94 m.
+
+**Feel finding:**
+- In small interiors the framing is tight: the traveller fills about a third of the screen.
+- Interiors are very dark: there is no interior light, only sun and hemisphere.
+
+**Recommended:**
+- An automatic "interior" camera profile (shorter arm, lower pivot), triggered by `CAM_` volumes from Blender.
+- Lighting interiors as part of art direction.
+
+Neither is built; both await your feel review.
+
+### 4.4 Memory and cleanup (Measured)
+
+Twenty zone reloads in a row:
+- **GPU resources stayed flat:** 92 geometries, 3 textures, 3 shader programs.
+- **Scene children:** 2 → 2.
+- **JS heap** peaked at 159 MB, then fell to 70 MB after garbage collection (it started at about 47 MB). That is consistent with lazy GC rather than a leak, but it is **not proven**. A heap-snapshot comparison is a Stage 3 task.
+
+### 4.5 Catch-up limit works under real stalls (Measured)
+
+In the throttled 1 fps pane, every frame ran the 5-step cap and dropped the rest of the backlog. There was no spiral of death, and the simulation stayed stable.
+
+## 5. Performance
+
+| Metric | Value | Notes |
+|---|---|---|
+| CPU per frame (simulate + render submit) | **2.1–2.7 ms** | Even while running 5 sim steps per frame, so a normal 1-step frame costs less |
+| Draw calls | 105–137 | Every greybox box is its own mesh; shadows add a pass |
+| Triangles | 3–5k | Trivial |
+| Zone build (geometry + Octree) | 84 ms | Measured in the throttled pane |
+| Production JS | 811 kB raw / **215 kB gzip** | Most of it is three.js. Over Vite's 500 kB warning, but fine for a game |
+| FPS on your Mac | **Not measured** | Pane throttled to 1 fps |
+
+**Recommended:** merge static level meshes per material when loading real levels. That brings draw calls down to tens, which matters for Intel integrated graphics.
+
+## 6. What needs you
+
+Run it:
+
+```bash
+npm run dev
+```
+
+Open the URL, click to start, and press ` for the panel. Then:
+
+1. **Performance on your Mac.** Walk the whole course with the overlay on and note fps, p95 and worst. Try `maxPixelRatio` 1 vs 0.75, and shadows on vs off. Please also send the Mac model (O-01).
+2. **Feel review.** Rate 1–5 and add a sentence of notes for each:
+   - walk speed and acceleration;
+   - run;
+   - turning;
+   - stairs (up and down);
+   - ramps;
+   - doorway and corridor;
+   - low room;
+   - camera distance and sensitivity;
+   - inspect view (`C`);
+   - the mannequin's animation blending.
+
+   Tune live in the panel. Values that feel right become the new defaults. Ideally a second person rates it too.
+3. **Decisions.**
+   - Approve the floating-capsule controller change (§4.1)?
+   - Install Blender so Stage 3 can test the real level pipeline? Or stay code-built for now?
+   - May I download a CC0 character (e.g. from Quaternius or Kenney) to replace the mannequin? I'll name the file, source and size first.
+   - Interior camera profile and draw-call merging (§4.3, §5): build in Stage 3?
+
+## 7. Not tested (explicitly)
+
+- Blender export, `COL_`/`INT_`/… validation and GLB loading.
+- A real rigged GLB character.
+- Real pointer-lock play by a human: I drove the game with synthetic keys from the console.
+- Mouse sensitivity.
+- Fall damage, jumping, swimming, interaction, NPCs, facts, saves, audio: out of scope until the vertical slice is approved.
+- Safari / Firefox.
