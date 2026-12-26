@@ -9,8 +9,8 @@ import { App } from './ui/App'
 // The game runtime is created outside React, so StrictMode can't create two loops.
 const game = new Game({ maxPixelRatio: 1, shadows: true })
 let rig: CameraRig | null = null
-const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene)
-rig = new CameraRig(game.camera, game.input, () => player.visual.position)
+const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene, game.camera)
+rig = new CameraRig(game.camera, game.input, () => player.visual.position, () => player.controller)
 game.addSystem(player)
 game.addSystem(rig)
 game.enterZone(buildTestCourse)

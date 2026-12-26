@@ -23,10 +23,13 @@ export class Mannequin {
   readonly root = new Group()
   private readonly mixer: AnimationMixer
   private readonly actions: Record<'idle' | 'walk' | 'run', AnimationAction>
+  private readonly materials: MeshStandardMaterial[]
+  private opacity = 1
 
   constructor() {
     const skin = new MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 })
     const cloth = new MeshStandardMaterial({ color: 0x5b6b7a, roughness: 0.9 })
+    this.materials = [skin, cloth]
     const part = (name: string, parent: Object3D, w: number, h: number, d: number, x: number, y: number, z: number, m = cloth) => {
       const joint = new Group()
       joint.name = name
@@ -79,6 +82,21 @@ export class Mannequin {
     this.actions.walk.setEffectiveTimeScale(rate)
     this.actions.run.setEffectiveTimeScale(rate / 1.4)
     this.mixer.update(dt)
+  }
+
+  /** Fades the figure (camera pressed close in tight spaces). 1 = opaque. */
+  setOpacity(o: number): void {
+    if (Math.abs(o - this.opacity) < 0.01) return
+    this.opacity = o
+    for (const m of this.materials) {
+      const fading = o < 0.99
+      if (m.transparent !== fading) {
+        m.transparent = fading
+        m.depthWrite = !fading
+        m.needsUpdate = true
+      }
+      m.opacity = o
+    }
   }
 
   dispose(): void {

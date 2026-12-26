@@ -3,6 +3,8 @@ import { Disposer } from '../engine/disposer'
 import type { Input } from '../engine/input'
 import { CharacterController, movementTuning } from './controller'
 import { Mannequin } from './mannequin'
+
+const _chest = new Vector3()
 import type { System, Zone } from './runtime'
 
 /**
@@ -30,6 +32,8 @@ export class PlayerSystem implements System {
     /** Camera yaw (radians); movement is camera-relative. */
     private readonly cameraYaw: () => number,
     parent: Object3D,
+    /** Used to fade the figure when the camera is pressed close to it. */
+    private readonly camera: Object3D,
   ) {
     const figure = new Mannequin()
     this.figure = figure
@@ -80,6 +84,10 @@ export class PlayerSystem implements System {
     this.visual.rotation.y = this.renderFacing
     this.animSpeed += (c.speed - this.animSpeed) * (1 - Math.exp(-12 * frameTime))
     this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime)
+    // Fade between 1.3 m and 0.7 m from the chest so the camera never sits inside an opaque body.
+    _chest.copy(this.visual.position).y += 1.2
+    const near = this.camera.position.distanceTo(_chest)
+    this.figure.setOpacity(Math.min(1, Math.max(0.15, (near - 0.7) / 0.6)))
   }
 
   dispose(): void {
