@@ -57,6 +57,7 @@ export class Game implements GameApi {
   /** App-lifetime resources (listeners, observers). */
   private readonly disposer = new Disposer()
   private readonly systems: System[] = []
+  private container: HTMLElement | null = null
   zone: Zone | null = null
 
   constructor(readonly settings: RenderSettings) {
@@ -110,21 +111,31 @@ export class Game implements GameApi {
   mount(container: HTMLElement): () => void {
     const canvas = this.renderer.domElement
     container.appendChild(canvas)
-    const resize = () => {
-      const { clientWidth: w, clientHeight: h } = container
-      applyPixelRatio(this.renderer, this.settings.maxPixelRatio)
-      this.renderer.setSize(w, h)
-      this.camera.aspect = w / Math.max(h, 1)
-      this.camera.updateProjectionMatrix()
-      this.draw(1, 0)
-    }
-    const observer = new ResizeObserver(resize)
+    this.container = container
+    const observer = new ResizeObserver(() => this.resize())
     observer.observe(container)
-    resize()
+    this.resize()
     return () => {
       observer.disconnect()
       canvas.remove()
+      this.container = null
     }
+  }
+
+  /** Re-applies size and pixel ratio (after a container or settings change). */
+  resize(): void {
+    if (!this.container) return
+    const { clientWidth: w, clientHeight: h } = this.container
+    applyPixelRatio(this.renderer, this.settings.maxPixelRatio)
+    this.renderer.setSize(w, h)
+    this.camera.aspect = w / Math.max(h, 1)
+    this.camera.updateProjectionMatrix()
+    this.draw(1, 0)
+  }
+
+  /** Aborted when the game is disposed; for app-lifetime listeners. */
+  get signal(): AbortSignal {
+    return this.disposer.signal
   }
 
   dispose(): void {

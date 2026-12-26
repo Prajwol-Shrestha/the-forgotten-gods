@@ -23,6 +23,18 @@ import type { ZoneBuilder } from '../game/runtime'
  *   raised ledge centre · doorway → narrow corridor → low-ceiling room back-left ·
  *   furniture clutter back-centre · uneven terrain back-right · pillars every 5 m.
  */
+/** Dev-panel teleport points: [name, x, z], all facing -Z. */
+export const testStations: ReadonlyArray<readonly [string, number, number]> = [
+  ['spawn', 0, 10],
+  ['stairs', -8, 0],
+  ['ramps', 8, 0],
+  ['ledge', 0, -8],
+  ['doorway + corridor', -8, -13],
+  ['low-ceiling room', -8, -24],
+  ['clutter', 4, -15],
+  ['uneven terrain', 17, -12],
+]
+
 export const buildTestCourse: ZoneBuilder = (disposer) => {
   const root = new Group()
   root.name = 'zone_test_course'

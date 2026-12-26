@@ -16,7 +16,10 @@ game.addSystem(rig)
 game.enterZone(buildTestCourse)
 
 // Dev-only console handle for automated checks and measurements.
-if (import.meta.env.DEV) Object.assign(window, { __aethra: { game, player, rig } })
+if (import.meta.env.DEV) {
+  Object.assign(window, { __aethra: { game, player, rig } })
+  void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!))
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

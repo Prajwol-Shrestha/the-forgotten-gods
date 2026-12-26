@@ -44,6 +44,8 @@ export class Loop {
   private running = false
   /** Steps run in the most recent frame (dev overlay). */
   lastSteps = 0
+  /** CPU time of the most recent frame's simulate + render calls, ms (dev overlay). */
+  lastCpuMs = 0
 
   constructor(
     private readonly simulate: (dt: number) => void,
@@ -69,12 +71,14 @@ export class Loop {
 
   private frame = (now: number): void => {
     if (!this.running) return
+    const t0 = performance.now()
     const frameTime = (now - this.last) / 1000
     this.last = now
     const steps = planSteps(this.clock, frameTime)
     for (let i = 0; i < steps; i++) this.simulate(STEP)
     this.lastSteps = steps
     this.render(alphaOf(this.clock), frameTime)
+    this.lastCpuMs = performance.now() - t0
     this.handle = requestAnimationFrame(this.frame)
   }
 }
