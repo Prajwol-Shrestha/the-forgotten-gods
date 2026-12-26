@@ -85,3 +85,4 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-48 | **CC0 rigged character:** research authorised; the two free Quaternius Standard downloads were approved and done. The neutral UAL Mannequin is in use; the free Base Characters (Superhero only) are unused. **Further downloads still need your approval** | Results §4.7 |
 
 | D-49 | **Architecture v0.3 approved** (including §23, changes from the Stage 2 test). **Stage 3 onward is authorised**: foundation completion, then the vertical slice per the roadmap. This closes the D-42 gate | Architecture v0.3, Roadmap |
+| D-50 | **Stage 3 foundation built; gate passed** (zone round-trips ×5 with no leaks, save fixtures, broken-GLB validation). KTX2, content-module HMR and the rebinding screen deferred with reasons. Awaiting review | STAGE_3_RESULTS.md |

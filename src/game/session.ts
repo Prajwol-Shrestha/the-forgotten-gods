@@ -7,7 +7,7 @@ import { EventBus } from './events'
 import { Facts, type FactEvents } from './facts'
 import type { PlayerSystem } from './player'
 import type { Game } from './runtime'
-import { createSave, OLDEST_SUPPORTED, SaveSlots, SCHEMA_VERSION, type SaveSchema, type SlotId } from './save'
+import { createSave, OLDEST_SUPPORTED, SaveSlots, SCHEMA_VERSION, type SaveEnvelope, type SaveSchema, type SlotId } from './save'
 import { zoneBuilder } from './zoneLoader'
 
 export const saveSchema: SaveSchema = {
@@ -48,22 +48,32 @@ export class Session {
     return this.game.enterZone(this.builder(id))
   }
 
-  save(slot: SlotId): void {
+  /** The current state as a save envelope (saves, dev resume, live reload). */
+  capture(): SaveEnvelope {
     const zone = this.game.zone
     const c = this.player.controller
     if (!zone || !c) throw new Error('Nothing to save: no zone loaded')
-    const envelope = createSave(saveSchema, zone.id, {
+    return createSave(saveSchema, zone.id, {
       player: { position: c.position.toArray() as [number, number, number], facing: c.facing, health: 1, stamina: 1 },
       facts: this.facts.snapshot(),
     }, this.build)
-    this.slots.write(slot, envelope)
+  }
+
+  save(slot: SlotId): void {
+    this.slots.write(slot, this.capture())
   }
 
   /** Returns warnings (dev) or throws with a player-facing message. */
   async load(slot: SlotId): Promise<string[]> {
     const result = this.slots.read(slot)
     if (!result.ok) throw new Error(result.message)
-    const { zoneId, data } = result.envelope
+    await this.apply(result.envelope)
+    return result.warnings
+  }
+
+  /** Loads a validated envelope through the zone-transition path (§22.5). */
+  async apply(envelope: SaveEnvelope): Promise<void> {
+    const { zoneId, data } = envelope
     if (!(zoneId in zones)) throw new Error(`This save is from an area that no longer exists ("${zoneId}").`)
     this.facts.restore(data.facts)
     const zone = await this.enter(zoneId as ZoneId)
@@ -74,6 +84,5 @@ export class Session {
     const pos = p ? new Vector3(...p) : null
     if (pos && zone.collision.raycast(pos.clone().setY(pos.y + 1), DOWN, 3)) c.teleport(pos, data.player.facing)
     else c.teleport(zone.spawn, zone.spawnFacing)
-    return result.warnings
   }
 }

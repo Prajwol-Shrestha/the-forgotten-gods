@@ -15,6 +15,7 @@ export function createGltfLoader(): GLTFLoader {
  */
 export class AssetCache {
   private readonly entries = new Map<string, { promise: Promise<GLTF>; refs: number; disposer: Disposer }>()
+  private readonly versions = new Map<string, number>()
 
   constructor(private readonly loader = createGltfLoader()) {}
 
@@ -22,7 +23,8 @@ export class AssetCache {
     let entry = this.entries.get(url)
     if (!entry) {
       const disposer = new Disposer()
-      const promise = this.loader.loadAsync(url).then((gltf) => {
+      const version = this.versions.get(url)
+      const promise = this.loader.loadAsync(version ? `${url}?v=${version}` : url).then((gltf) => {
         disposer.trackObject(gltf.scene)
         return gltf
       })
@@ -46,6 +48,11 @@ export class AssetCache {
       () => entry.disposer.dispose(),
       () => {},
     )
+  }
+
+  /** Dev live reload: the next load of `url` (after its last release) fetches a fresh copy. */
+  invalidate(url: string): void {
+    this.versions.set(url, Date.now())
   }
 
   /** Cached URLs and their reference counts (leak checks, dev overlay). */

@@ -21,7 +21,6 @@ game.addSystem(player)
 game.addSystem(rig)
 const assets = new AssetCache()
 const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
-void session.enter('test_course')
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -32,6 +31,11 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 if (import.meta.env.DEV) {
   Object.assign(window, { __aethra: { game, player, rig, assets, session } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
+  void import('./dev/devReload')
+    .then((m) => m.installDevReload(session, assets, rig!))
+    .then(async (resumed) => { if (!resumed) await session.enter('test_course') })
+} else {
+  void session.enter('test_course')
 }
 
 createRoot(document.getElementById('root')!).render(
