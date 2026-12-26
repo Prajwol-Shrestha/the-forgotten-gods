@@ -27,6 +27,8 @@ export interface LevelContent {
   interactables: readonly string[]
   /** Declared fact keys (for `VARIANT=` checks). */
   facts: readonly string[]
+  /** Known zone ids (for `TRIG_` with `zone = <id>`); unchecked if omitted. */
+  zones?: readonly string[]
 }
 
 export type Severity = 'error' | 'warning'
@@ -125,6 +127,10 @@ export function validateLevel(zone: string, nodes: LevelNode[], content: LevelCo
   for (const t of byPrefix('TRIG')) {
     if (!t.node.isMesh && !Array.isArray(t.node.extras.size)) issue('error', `TRIG_${t.id}`, 'metadata', 'a box mesh, or size = [x, y, z]', 'empty without size')
     const spawn = t.node.extras.spawn
+    const target = t.node.extras.zone
+    if (target !== undefined && content.zones && !content.zones.includes(String(target))) {
+      issue('error', `TRIG_${t.id}`, 'metadata', `zone = ${content.zones.join('|')}`, JSON.stringify(target), closest(String(target), [...content.zones]))
+    }
     if (typeof spawn === 'string' && t.node.extras.zone === undefined && !spawns.some((s) => s.id === spawn)) {
       issue('error', `TRIG_${t.id}`, 'required-anchor', `SPAWN_${spawn} in this zone`, 'missing', closest(spawn, spawns.map((s) => s.id)))
     }

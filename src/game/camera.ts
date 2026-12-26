@@ -117,7 +117,8 @@ export class CameraRig implements System {
       _pivot.set(target.x, target.y + t.interior.pivotHeight, target.z)
       covered = this.collision.raycast(_pivot, _up, t.interior.probe) ? 1 : 0
     }
-    this.interiorBlend += (covered - this.interiorBlend) * slow
+    // On zone entry the pivot snaps, so the indoor/outdoor profile snaps with it.
+    this.interiorBlend = this.snapPivot ? covered : this.interiorBlend + (covered - this.interiorBlend) * slow
 
     const m = t.modes[this.mode]
     const inside = this.interiorBlend

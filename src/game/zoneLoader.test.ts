@@ -26,6 +26,7 @@ describe('zoneBuilder', () => {
     expect(zone.spawn.distanceTo(new Vector3(0, 0.05, 10))).toBeLessThan(1e-3)
     expect([...zone.spawns.keys()]).toContain('room')
     expect(zone.cameraVolumes.map((c) => c.id).sort()).toEqual(['corridor_roofed', 'room'])
+    expect(zone.triggers).toEqual([])
     expect(zone.collision.raycast(new Vector3(0, 5, 10), new Vector3(0, -1, 0), 10)?.distance).toBeCloseTo(5, 2)
     let colVisible = 0
     zone.root.traverse((o) => { if (o.name.startsWith('COL_') && o.visible) colVisible++ })

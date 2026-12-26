@@ -31,7 +31,7 @@ circle ──path──                 [WIDOW]
 | Elder's longhouse | (2, 26) | Enterable, 18 × 8 m |
 | Custodian's hall | (−10, −18) | Enterable, chimney (landmark), backs onto the burial ground |
 | Burial ground | (−12, −31) | 20 markers in 4 rows; 4 standing stones arc around the mound |
-| Burial mound + sanctuary door | (−30, −40); door (−24, −29) | Mound is climbable (~32°). Door sealed until the sanctuary zone exists |
+| Burial mound + sanctuary door | (−30, −40); door (−24, −29) | Mound is climbable (~32°). The door leads into the sanctuary (Zone B); not gated yet |
 | Lake | centre (42, −42) | Walkable ice, 3 fishing huts, broken-ice site (44, −38) |
 | Hunter's lodge | (30, 16) | Exterior + lean-to and woodpile |
 | Two more homes | (20, −4), (−22, 24) | Exterior only |
@@ -43,3 +43,7 @@ circle ──path──                 [WIDOW]
 - Broken-ice site is walkable (the ice collider runs under the dark patch).
 - One fixed sun shadow covers the whole zone, so shadows are soft; a following sun comes with the lighting work.
 - 20.9k render triangles, 30 draw calls, 557 kB.
+
+## Dev note
+
+The asset live reload stops working after Vite restarts itself because `vite.config.ts` changed. Restart the dev server after editing that file.

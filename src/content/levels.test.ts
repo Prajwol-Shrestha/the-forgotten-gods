@@ -5,7 +5,7 @@ import { facts } from './facts'
 import { zones } from './zones'
 
 /** CI gate: every zone GLB must validate with no errors (architecture §4.4). */
-const content = (interactables: readonly string[]) => ({ interactables, facts: Object.keys(facts) })
+const content = (interactables: readonly string[]) => ({ interactables, facts: Object.keys(facts), zones: Object.keys(zones) })
 const read = (path: string) => {
   const b = readFileSync(path)
   return nodesFromGltf(glbJson(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer))
@@ -20,6 +20,21 @@ describe('zone levels', () => {
       expect(hooks.length).toBeGreaterThan(0)
     })
   }
+
+  it('every door leads to a spawn that exists in its target zone', () => {
+    const spawnsOf = (id: string) =>
+      read(`public/${zones[id as keyof typeof zones].file}`).filter((n) => n.name.startsWith('SPAWN_')).map((n) => n.name.slice(6))
+    const doors: string[] = []
+    for (const [id, def] of Object.entries(zones)) {
+      for (const n of read(`public/${def.file}`)) {
+        const { zone, spawn = 'default' } = n.extras as { zone?: string; spawn?: string }
+        if (!n.name.startsWith('TRIG_') || zone === undefined) continue
+        doors.push(`${id}:${n.name}`)
+        expect(spawnsOf(zone), `${id} ${n.name} -> ${zone}`).toContain(spawn)
+      }
+    }
+    expect(doors).toEqual(expect.arrayContaining(['village:TRIG_sanctuary', 'sanctuary:TRIG_exit']))
+  })
 
   it('every zone file is catalogued', () => {
     const files = readdirSync('public/assets/zones').filter((f) => f.endsWith('.glb'))

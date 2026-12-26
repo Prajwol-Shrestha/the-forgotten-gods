@@ -4,7 +4,7 @@ export interface ZoneDef {
   file: string
   /** INT_ ids that must exist in the level (and vice versa). */
   interactables: readonly string[]
-  environment: { background: number; fog: [near: number, far: number] }
+  environment: { background: number; fog: [near: number, far: number]; /** Enclosed: no sun, ambient only. */ interior?: boolean }
 }
 
 export const zones = {
@@ -18,6 +18,12 @@ export const zones = {
     file: 'assets/zones/village.glb',
     interactables: [],
     environment: { background: 0x6e7c90, fog: [30, 140] },
+  },
+  /** Zone B (Stage 4 greybox; docs/LEVEL_SANCTUARY.md). Under the burial mound. */
+  sanctuary: {
+    file: 'assets/zones/sanctuary.glb',
+    interactables: [],
+    environment: { background: 0x0b0c0e, fog: [8, 45], interior: true },
   },
 } as const satisfies Record<string, ZoneDef>
 

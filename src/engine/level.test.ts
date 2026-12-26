@@ -71,4 +71,10 @@ describe('validateLevel', () => {
     const { issues } = validateLevel('v', [mesh('COL_big', { surface: 'stone' }, 50000), empty('SPAWN_default')], { interactables: [], facts: [] })
     expect(issues).toMatchObject([{ severity: 'warning', rule: 'collision-budget' }])
   })
+
+  it('checks door targets against the zone catalogue', () => {
+    const nodes = [mesh('COL_g', { surface: 'stone' }), empty('SPAWN_default'), mesh('TRIG_door', { zone: 'sanctury', spawn: 'default' })]
+    const { issues } = validateLevel('v', nodes, { interactables: [], facts: [], zones: ['village', 'sanctuary'] })
+    expect(issues.map(formatIssue)).toEqual([expect.stringMatching(/TRIG_door \(metadata\).*"sanctury".*did you mean sanctuary\?/)])
+  })
 })

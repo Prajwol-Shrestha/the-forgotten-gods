@@ -168,7 +168,7 @@ def features():
     for i, a in enumerate((-45, -15, 15, 40)):
         sx, sz = mx + 18 * math.sin(math.radians(a)), mz + 18 * math.cos(math.radians(a))
         box(f"standing_stone{i}", "pillar", 1.0, 3.2, 0.6, sx, height(sx, sz) + 1.3, sz, ry=math.radians(a))
-    # Sanctuary entrance at the mound's foot, facing the burial ground (sealed for now).
+    # Sanctuary entrance at the mound's foot, facing the burial ground; TRIG_ leads into Zone B.
     a = math.radians(30)
     ex, ez = mx + 13 * math.sin(a), mz + 13 * math.cos(a)
     y = height(ex, ez)
@@ -176,7 +176,11 @@ def features():
         part(f"sanctuary_pillar_{side}", "pillar", 0.7, 3.4, 0.7, ex, ez, a, sx, y + 1.2, 0)
     part("sanctuary_lintel", "pillar", 3.4, 0.6, 0.8, ex, ez, a, 0, y + 3.1, 0)
     part("sanctuary_door", "dark", 1.9, 2.6, 0.3, ex, ez, a, 0, y + 1.0, -0.2)
-    part("sanctuary_apron", "stone", 4.0, 0.5, 2.5, ex, ez, a, 0, y - 0.1, 1.3)
+    part("sanctuary_apron", "stone", 4.0, 0.5, 2.5, ex, ez, a, 0, y - 0.25, 1.3)  # top flush with the ground at the door: steppable
+    tx, tz = local(ex, ez, a, 0, 0.5)
+    volume("TRIG_sanctuary", 2.0, 2.6, 1.6, tx, y + 1.45, tz, zone="sanctuary", spawn="default")
+    sx, sz = local(ex, ez, a, 0, 3.5)
+    empty("SPAWN_sanctuary_door", sx, height(sx, sz) + 0.2, sz, facing=math.atan2(-math.sin(a), -math.cos(a)))
     # Lake: ice sheet, fishing huts, the broken-ice site.
     lx, lz, lr = LAKE
     cylinder("ice", "ice", lr, 0.2, lx, ICE_Y - 0.1, lz, segments=48)

@@ -24,6 +24,14 @@ export interface SpawnPoint {
 }
 
 /** A CAM_ volume: while the pivot is inside, the camera uses `profile`. */
+/** A TRIG_ volume. With `zone`, it is a door to that zone's `spawn`. */
+export interface Trigger {
+  id: string
+  box: Box3
+  zone?: string
+  spawn?: string
+}
+
 export interface CameraVolume {
   id: string
   box: Box3
@@ -42,6 +50,7 @@ export interface Zone {
   /** Named SPAWN_ points (including 'default'). */
   spawns: Map<string, SpawnPoint>
   cameraVolumes: CameraVolume[]
+  triggers: Trigger[]
   fog?: Fog
   background?: Color
 }

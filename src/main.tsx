@@ -21,6 +21,7 @@ game.addSystem(player)
 game.addSystem(rig)
 const assets = new AssetCache()
 const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
+game.addSystem(session)
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)

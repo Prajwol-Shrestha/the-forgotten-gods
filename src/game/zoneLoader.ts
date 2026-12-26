@@ -19,7 +19,7 @@ import { zones, type ZoneDef, type ZoneId } from '../content/zones'
 import type { AssetCache } from '../engine/assets'
 import { CollisionWorld, markCollision } from '../engine/collision'
 import { formatIssue, nodesFromGltf, PREFIXES, validateLevel, type LevelIssue } from '../engine/level'
-import type { CameraVolume, SpawnPoint, ZoneBuilder } from './runtime'
+import type { CameraVolume, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
 
 /**
  * Builds a zone from its Blender GLB (architecture §4.3): validate, then bind
@@ -39,7 +39,7 @@ export function zoneBuilder(
     disposer.track(() => cache.release(url))
 
     const nodes = nodesFromGltf(gltf.parser.json)
-    const { issues } = validateLevel(id, nodes, { interactables: def.interactables, facts: Object.keys(facts) })
+    const { issues } = validateLevel(id, nodes, { interactables: def.interactables, facts: Object.keys(facts), zones: Object.keys(zones) })
     onIssues(issues)
     for (const i of issues) (i.severity === 'error' ? console.error : console.warn)(`[level] ${formatIssue(i)}`)
     const broken = new Set(issues.filter((i) => i.severity === 'error').map((i) => i.object))
@@ -55,6 +55,7 @@ export function zoneBuilder(
     const collisionRoot = new Group()
     const spawns = new Map<string, SpawnPoint>()
     const cameraVolumes: CameraVolume[] = []
+    const triggers: Trigger[] = []
     const markerGeo = new SphereGeometry(0.25, 12, 8)
     const markerMat = new MeshBasicMaterial({ color: 0xff2a2a })
     disposer.track(markerGeo)
@@ -84,6 +85,10 @@ export function zoneBuilder(
       } else if (name.startsWith('CAM_') && (o as Mesh).isMesh) {
         cameraVolumes.push({ id: name.slice(4), box: new Box3().setFromObject(o), profile: String(o.userData.profile) })
         o.removeFromParent()
+      } else if (name.startsWith('TRIG_') && (o as Mesh).isMesh) {
+        const { zone, spawn } = o.userData as { zone?: unknown; spawn?: unknown }
+        triggers.push({ id: name.slice(5), box: new Box3().setFromObject(o), zone: zone === undefined ? undefined : String(zone), spawn: spawn === undefined ? undefined : String(spawn) })
+        o.removeFromParent()
       } else if ((o as Mesh).isMesh) {
         o.castShadow = true
         o.receiveShadow = true
@@ -95,7 +100,9 @@ export function zoneBuilder(
     const collision = new CollisionWorld(collisionRoot)
 
     // Environment (per zone, from the catalogue; lights stay in code, not Blender).
-    const hemi = new HemisphereLight(0xc9d8e8, 0x5a5040, 1.1)
+    const interior = def.environment.interior === true
+    const hemi = new HemisphereLight(0xc9d8e8, 0x5a5040, interior ? 1.6 : 1.1)
+    root.add(hemi)
     const sun = new DirectionalLight(0xfff1dc, 2.2)
     // ponytail: one fixed shadow frustum over the whole zone (blurry at ~7 cm/texel);
     // a sun that follows the traveller comes with the Stage 4 lighting work.
@@ -104,8 +111,10 @@ export function zoneBuilder(
     sun.shadow.mapSize.set(2048, 2048)
     Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 230 })
     sun.shadow.bias = -0.0004
-    root.add(hemi, sun, sun.target)
-    disposer.track(() => sun.shadow.dispose())
+    if (!interior) {
+      root.add(sun, sun.target)
+      disposer.track(() => sun.shadow.dispose())
+    }
 
     const spawn = spawns.get('default') ?? { position: new Vector3(0, 1, 0), facing: 0 }
     return {
@@ -116,6 +125,7 @@ export function zoneBuilder(
       spawnFacing: spawn.facing,
       spawns,
       cameraVolumes,
+      triggers,
       fog: new Fog(def.environment.background, ...def.environment.fog),
       background: new Color(def.environment.background),
     }
