@@ -1,0 +1,147 @@
+# Decision Register & Open Questions
+
+**Version:** 0.5 (architecture approved, 2026-12-26)
+Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architecture: [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) v0.2. Stack: [`TECH_STACK_EVALUATION.md`](TECH_STACK_EVALUATION.md) v0.2.
+
+| Status | Meaning |
+|---|---|
+| **APPROVED** | Decided by you. Build on it. |
+| **APPROVED CANDIDATE** | You're inclined; final confirmation comes with the architecture review. |
+| **UNDER INVESTIGATION** | To be settled by research or a spike, against stated requirements. |
+| **PROPOSAL** | My suggestion, awaiting your approval. Don't build on it yet. |
+| **OPEN** | Needs information from you. |
+
+---
+
+## 1. Approved
+
+### Project
+| # | Decision |
+|---|---|
+| D-01 | React + three.js |
+| D-32 | **Plain three.js for the 3D world; React for UI only** (menus, HUD, journal, dialogue, settings, inventory). Conditional on the runtime design in `TECHNICAL_ARCHITECTURE.md` §22 covering: zone load/unload without leaks · movement, camera, collision, interaction · loops without per-frame React renders · world ↔ UI communication · world state across zones · loading screens, asset failures, performance monitoring. React Three Fiber is not revisited without a concrete benefit. Principle: **React is not the engine; three.js is not loose scripts; one structured game runtime** |
+| D-02 | Never commercial; a hobby project. NC/SA licenses allowed, with attribution |
+| D-03 | Team: the user + Claude; no budget; free assets plus Blender |
+| D-04 | Assets committed directly to the repo (no LFS; files < 50 MB) |
+| D-06 | **Exploration-first** game; a small, polished, atmospheric environment over a large shallow world |
+| D-24 | Deferred: hosting, gamepad, mobile, voice acting, translation |
+| D-26 | No implementation until the architecture and its trade-offs are reviewed |
+
+### World and story (lore IDs in `LORE_PROPOSALS.md`)
+| # | Decision | Lore |
+|---|---|---|
+| D-05 | Protagonist: an ordinary traveller, fixed character; name, appearance and backstory deferred; the world is the main character | — |
+| D-07 | Region: Nythvale | L-01 |
+| D-08 | Burial custodian, not a priest | L-02 |
+| D-09 | Incident: funeral-procession drowning; the custodian's rite was done out of compassion, not villainy | L-10–L-13 |
+| D-10 | The Hollow stays subtle; not revealed or explained in Mission 1 | L-30 |
+| D-11 | Sanctuary: older Nymara-associated structure under an Elyndra burial ground; origin mysterious | L-20, L-21 |
+| D-12 | Endings **Break** and **Contain**; "carry the memories" rejected | L-60, L-61, L-56 |
+| D-13 | Endings depend on discoveries and are carried out in the world | L-63 |
+| D-27 | **The Unfinished Funeral:** the villagers perform it; the traveller contributes the names; six-name thresholds (6 / 3–5 / <3); requires the custodian's or the elder's support | L-62 |
+| D-28 | **Leave:** always available, regardless of discoveries or relationships; a legitimate outcome | L-64 |
+| D-29 | Village name: **Morhal** | L-65 |
+| D-14 | Enemy: pale lake-dwellers; not the Hollow | L-40, L-31 |
+| D-30 | Lake-dwellers are **separate from the drowned villagers**; altered by the lake or the sanctuary's Resonance; **exact origin uncertain** | L-41, L-45 rejected |
+| D-16 | The relic reacts to the traveller; the explanation stays open; no innate Resonance ability is established | L-50, L-51 |
+| D-17 | Echo is the primary investigation mechanic (provisional); fragments at specific places | L-52, L-53 |
+| D-31 | **Echoes are subjective, incomplete impressions and can contradict each other**; players compare them with physical evidence, inscriptions and testimony | L-54 |
+| D-18 | Strain: distortion is fine; memory effects temporary and cosmetic only; never remove needed information | L-55 |
+
+### Gameplay, look, themes
+| # | Decision |
+|---|---|
+| D-19 | Combat: light, heavy, dodge, stamina; Story mode lets players avoid or skip it |
+| D-20 | Weapon: walking staff |
+| D-21 | Art: stylised painted low-poly, atmospheric and coherent, not generic |
+| D-22 | AI images: concept and reference only |
+| D-23 | Mature, not graphic; content note on the title screen |
+
+---
+
+### Architecture (approved 2026-12-26)
+| # | Decision | Reference |
+|---|---|---|
+| D-33 | **Overall architecture approved**: central `Game` runtime, independent systems with an explicit lifecycle, resource ownership, fixed-step simulation, narrow React interface (§22.0–22.7) | Architecture §22 |
+| D-34 | **Fixed 60 Hz simulation**, independent of rendering; accumulator; **max 5 catch-up steps** per frame, backlog discarded after freezes; interpolated rendering; game-time timers | §22.2 |
+| D-35 | **Cleanup covers all zone-owned resources:** three.js resources, event listeners, timers, audio sources and nodes, animation mixers, in-flight loads, async callbacks; shared assets (incl. audio buffers and clips) **reference-counted** | §22.1 |
+| D-36 | **Versioned save format** with migrations, a fact-rename table, validation against the fact registry, a clear incompatibility and recovery path (including declared breaking bumps during development), and a backup autosave | §13.1 |
+| D-37 | **Level validation on zone load** (and in CI): name grammar, near-miss detection, unique IDs, content cross-check, required metadata, suggestions; dev error panel; broken objects disabled and marked | §4.4 |
+| D-38 | **UI state: small custom store**; Zustand stays an option if complexity justifies it; **the runtime is independent** of the choice (minimal subscribe/snapshot protocol; only `ui/bind.ts` knows) | §22.4 |
+| D-39 | **Fights reset on zone exit**; persistent consequences are world facts | §22.5 |
+| D-40 | Dev workflow: UI/content hot reload, code reload with resume, dev GLB live reload | §22.7 |
+| D-41 | Blender as the level editor with naming conventions; baked lighting as the core approach; testing approach per §18; TypeScript strict | §4, §3, §18 |
+| D-42 | **Sequencing:** collision test → movement and camera validated in a **small test environment** → **your review of the test results and final architecture** → only then vertical-slice implementation. Passing the collision test does not authorise building gameplay systems | Roadmap Stage 2 |
+
+---
+
+## 2. Approved candidates
+
+| # | Item | Notes |
+|---|---|---|
+| C-01 | **Vite** (build tool) | Used in the Stage 2 test; confirmed by its results |
+| C-02 | **Vitest** (tests) | Used for deterministic simulation tests in Stage 2 |
+
+---
+
+## 3. Under investigation
+
+| # | Item | Status | How it gets decided |
+|---|---|---|---|
+| I-01 | **Collision approach** (Rapier needed?) | **Test APPROVED** (D-42). Expectation: no physics engine needed | Stage 2a: Octree + Capsule → three-mesh-bvh → Rapier only if both fail. **Movement feel is the priority**, not only technical correctness |
+| I-02 | **Ink** | Not committed; typed TS dialogue data planned | Revisit if dialogue exceeds ~10k words, branches deeply, or a non-programmer writer joins |
+| I-03 | Naming system consistency | Nythvale system drafted (`LORE_PROPOSALS.md` §8) | Check against rough sound profiles for all five regions |
+
+---
+
+## 4. Proposals awaiting approval
+
+### 4.1 Lore proposals
+| ID | Proposal |
+|---|---|
+| L-03 | Early winter, partly frozen lake |
+| L-14 | Six drowned |
+| L-15 | The forgetting spreads through connected water (basis of the Contain ending and the sluice puzzle) |
+| L-22 | Sanctuary architecture details |
+| L-41a | Lake-dweller appearance and sound-drawn behaviour |
+| L-42–L-44 | Creature evidence, non-hostile small ones, reactions to the ending |
+| L-54a | Echoes come from the memories given to the water (implied, not stated) |
+| L-66 | Held-name tradition (liked; stays a proposal until I-03) |
+
+### 4.2 Design proposals (non-lore)
+| Item | Where |
+|---|---|
+| Time budget (~50% exploring, conversation ≤ 10–15%) | GDD §1 |
+| Lantern raking-light mechanic | GDD §8.3 |
+| Echo as frozen tableaux | GDD §16 |
+| Three puzzles; marks kept separate from names | GDD §10, systems §14 |
+| Combat avoidance through sound and lantern light | GDD §11 |
+| Slice size: 45–60 min, 2 zones, 4 interiors, 5 NPCs, ~2,000 words of dialogue | Vertical slice §2 |
+
+---
+
+## 5. Open (needs information from you)
+
+| # | Question | Why it matters |
+|---|---|---|
+| O-01 | **Your Mac's exact model** (Apple menu → About This Mac: model, year, and the graphics line under More Info / System Report → Graphics/Displays) | Sets the reference device and performance tiers. **Not locked.** Until confirmed, budgets target Intel Mac integrated graphics (the weaker case). Note: a hardware query from this session reported a MacBook Air M1. I'm not assuming you have two machines; your check settles it |
+
+---
+
+## 6. Deferred (no action needed)
+
+Hosting (itch.io likely), gamepad, mobile, voice acting, translation, protagonist name and appearance, more regions, whether the deep mysteries are ever answered.
+
+---
+
+## 7. Lore tensions
+
+| # | Item | Resolution |
+|---|---|---|
+| E1 | "Priest" vs. Nythvale institutions | Burial custodian (D-08) |
+| E2 | Supernatural abilities vs. an ordinary protagonist | Relic-based Echo, cause open (D-16) |
+| E3 | Hostile entity vs. "the Hollow is no boss" | Lake-dwellers (D-14, D-30) |
+| E4 | Local resolution without answering canon mysteries | D-10, D-11 |
+| E5 | "Carry the memories" made the protagonist central | Replaced by the Unfinished Funeral (D-27) |
+
+No contradiction between the brief and the Lore Bible remains open.
