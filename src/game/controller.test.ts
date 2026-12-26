@@ -50,6 +50,27 @@ describe('CharacterController', () => {
     expect(c.speed).toBeLessThan(0.01)
   })
 
+  it('slows into a pivot when reversing instead of skating backwards', () => {
+    const c = spawn(world())
+    run(c, FORWARD, 1)
+    let minSpeed = Infinity
+    for (let i = 0; i < 60; i++) {
+      c.step({ x: 0, z: 1, run: false }, DT)
+      minSpeed = Math.min(minSpeed, c.speed)
+    }
+    expect(minSpeed).toBeLessThan(movementTuning.walkSpeed * 0.4)
+    expect(c.velocity.z).toBeGreaterThan(movementTuning.walkSpeed * 0.9)
+    expect(Math.abs(Math.cos(c.facing))).toBeCloseTo(1, 2) // now faces +Z
+  })
+
+  it('takes a moment to stop (momentum)', () => {
+    const c = spawn(world())
+    run(c, FORWARD, 1)
+    const z0 = c.position.z
+    run(c, IDLE, 1)
+    expect(z0 - c.position.z).toBeGreaterThan(0.1)
+  })
+
   it('is stopped by a wall', () => {
     const c = spawn(world(box(10, 3, 0.2, 0, 1.5, -3)))
     run(c, RUN_FORWARD, 3)

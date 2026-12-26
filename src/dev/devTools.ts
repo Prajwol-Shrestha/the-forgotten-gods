@@ -21,6 +21,7 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
   move.add(movementTuning, 'acceleration', 1, 40, 0.5)
   move.add(movementTuning, 'deceleration', 1, 40, 0.5)
   move.add(movementTuning, 'turnRate', 1, 30, 0.5)
+  move.add(movementTuning, 'turnSlowdown', 0, 1, 0.05)
   move.add(movementTuning, 'gravity', 5, 40, 0.5)
   move.add(movementTuning, 'stepHeight', 0, 0.6, 0.01)
   move.add(movementTuning, 'maxSlopeDeg', 10, 60, 1)
