@@ -1,4 +1,4 @@
-import { Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { Disposer } from '../engine/disposer'
 import { Input } from '../engine/input'
 import type { CollisionWorld } from '../engine/collision'
@@ -10,6 +10,24 @@ export type Mode = 'start' | 'explore' | 'paused'
 
 export interface HudState {
   mode: Mode
+  /** Non-null while a zone loads (loading screen). */
+  loading: string | null
+  /** Non-null when loading failed (error screen with retry, §22.6). */
+  error: string | null
+  /** Level validation problems for the dev panel (formatted). */
+  issues: string[]
+}
+
+export interface SpawnPoint {
+  position: Vector3
+  facing: number
+}
+
+/** A CAM_ volume: while the pivot is inside, the camera uses `profile`. */
+export interface CameraVolume {
+  id: string
+  box: Box3
+  profile: string
 }
 
 /** Everything that belongs to one visit of one zone (architecture §22.1). */
@@ -21,10 +39,14 @@ export interface Zone {
   spawn: Vector3
   /** Facing at spawn, radians around Y (0 = -Z). */
   spawnFacing: number
+  /** Named SPAWN_ points (including 'default'). */
+  spawns: Map<string, SpawnPoint>
+  cameraVolumes: CameraVolume[]
   fog?: Fog
+  background?: Color
 }
 
-export type ZoneBuilder = (disposer: Disposer) => Omit<Zone, 'disposer'>
+export type ZoneBuilder = (disposer: Disposer) => Omit<Zone, 'disposer'> | Promise<Omit<Zone, 'disposer'>>
 
 /** Lifecycle contract every system implements (architecture §22.0). */
 export interface System {
@@ -43,6 +65,8 @@ export interface GameApi {
   hud: Store<HudState>
   /** Request pointer lock and start or resume play. Must be called from a user gesture. */
   begin(): void
+  /** Retry the last zone load after an error. */
+  retry(): void
   mount(container: HTMLElement): () => void
 }
 
@@ -52,13 +76,15 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start' })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [] })
   readonly hud: Store<HudState> = this.hudStore
   /** App-lifetime resources (listeners, observers). */
   private readonly disposer = new Disposer()
   private readonly systems: System[] = []
   private container: HTMLElement | null = null
   zone: Zone | null = null
+  private zoneToken = 0
+  private lastBuild: ZoneBuilder | null = null
 
   constructor(readonly settings: RenderSettings) {
     this.renderer = createRenderer(settings)
@@ -83,15 +109,50 @@ export class Game implements GameApi {
     if (this.zone) system.enterZone?.(this.zone)
   }
 
-  enterZone(build: ZoneBuilder): Zone {
+  /**
+   * Exits the current zone, builds the next (possibly async) and enters it.
+   * A newer call supersedes an older one still loading. Failures show the
+   * error screen; nothing half-built is left behind.
+   */
+  async enterZone(build: ZoneBuilder): Promise<Zone | null> {
+    const token = ++this.zoneToken
+    this.lastBuild = build
     this.exitZone()
+    this.hudStore.set({ loading: 'Loading…', error: null, issues: [] })
     const disposer = new Disposer()
-    const zone: Zone = { ...build(disposer), disposer }
-    this.scene.add(zone.root)
-    this.scene.fog = zone.fog ?? null
-    this.zone = zone
-    for (const s of this.systems) s.enterZone?.(zone)
-    return zone
+    try {
+      const parts = await build(disposer)
+      if (token !== this.zoneToken) {
+        disposer.dispose()
+        return null
+      }
+      const zone: Zone = { ...parts, disposer }
+      this.scene.add(zone.root)
+      this.scene.fog = zone.fog ?? null
+      if (zone.background) this.scene.background = zone.background
+      this.zone = zone
+      for (const s of this.systems) s.enterZone?.(zone)
+      this.hudStore.set({ loading: null })
+      this.draw(1, 0)
+      return zone
+    } catch (err) {
+      disposer.dispose()
+      console.error('[aethra] zone failed to load', err)
+      if (token === this.zoneToken) {
+        const detail = err instanceof Error ? err.message : String(err)
+        this.hudStore.set({ loading: null, error: `This area couldn't be loaded. ${detail}` })
+      }
+      return null
+    }
+  }
+
+  /** Level problems found while binding (shown in the dev panel). */
+  reportIssues(lines: string[]): void {
+    this.hudStore.set({ issues: lines })
+  }
+
+  retry(): void {
+    if (this.lastBuild) void this.enterZone(this.lastBuild)
   }
 
   exitZone(): void {

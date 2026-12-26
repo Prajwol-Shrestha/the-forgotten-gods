@@ -1,10 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { buildTestCourse } from './content/testCourse'
 import { CameraRig } from './game/camera'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
+import { zoneBuilder } from './game/zoneLoader'
+import { AssetCache } from './engine/assets'
+import { formatIssue } from './engine/level'
 import { App } from './ui/App'
 
 // The game runtime is created outside React, so StrictMode can't create two loops.
@@ -14,7 +16,9 @@ const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene, gam
 rig = new CameraRig(game.camera, game.input, () => player.visual.position, () => player.controller)
 game.addSystem(player)
 game.addSystem(rig)
-game.enterZone(buildTestCourse)
+const assets = new AssetCache()
+const testCourse = zoneBuilder('test_course', assets, (issues) => game.reportIssues(issues.map(formatIssue)))
+void game.enterZone(testCourse)
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -23,7 +27,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, buildTestCourse } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, testCourse } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!))
 }
 

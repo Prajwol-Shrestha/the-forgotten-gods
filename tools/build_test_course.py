@@ -30,12 +30,17 @@ C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 MATS = {}
 
 
+def srgb_to_linear(c):
+    """Palette values are sRGB hex (as in CSS); Blender and glTF store linear."""
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
 def mat(name, rgb):
     if name not in MATS:
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         bsdf = m.node_tree.nodes["Principled BSDF"]
-        bsdf.inputs["Base Color"].default_value = (*[((c >> s) & 255) / 255 for s in (16, 8, 0) for c in [rgb]], 1)
+        bsdf.inputs["Base Color"].default_value = (*[srgb_to_linear(((rgb >> s) & 255) / 255) for s in (16, 8, 0)], 1)
         bsdf.inputs["Roughness"].default_value = 0.9
         MATS[name] = m
     return MATS[name]

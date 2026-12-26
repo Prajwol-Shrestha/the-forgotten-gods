@@ -1,0 +1,49 @@
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { Disposer } from './disposer'
+
+/**
+ * Reference-counted GLB cache (architecture §22.1). acquire() loads once and
+ * shares; release() frees the GPU resources when the last user lets go.
+ * ponytail: one live instance per GLB (a zone scene can't be in two places);
+ * clone per user when a GLB is placed more than once.
+ */
+export class AssetCache {
+  private readonly entries = new Map<string, { promise: Promise<GLTF>; refs: number; disposer: Disposer }>()
+
+  constructor(private readonly loader = new GLTFLoader()) {}
+
+  acquire(url: string): Promise<GLTF> {
+    let entry = this.entries.get(url)
+    if (!entry) {
+      const disposer = new Disposer()
+      const promise = this.loader.loadAsync(url).then((gltf) => {
+        disposer.trackObject(gltf.scene)
+        return gltf
+      })
+      const created = { promise, refs: 0, disposer }
+      entry = created
+      this.entries.set(url, created)
+      // A failed load must not stay cached, or a retry would fail forever.
+      promise.catch(() => {
+        if (this.entries.get(url) === created) this.entries.delete(url)
+      })
+    }
+    entry.refs++
+    return entry.promise
+  }
+
+  release(url: string): void {
+    const entry = this.entries.get(url)
+    if (!entry || --entry.refs > 0) return
+    this.entries.delete(url)
+    entry.promise.then(
+      () => entry.disposer.dispose(),
+      () => {},
+    )
+  }
+
+  /** Cached URLs and their reference counts (leak checks, dev overlay). */
+  stats(): Record<string, number> {
+    return Object.fromEntries([...this.entries].map(([url, e]) => [url, e.refs]))
+  }
+}

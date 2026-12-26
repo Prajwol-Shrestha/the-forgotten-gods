@@ -1,10 +1,8 @@
 import GUI from 'lil-gui'
-import { Vector3 } from 'three'
-import { testStations } from '../content/testCourse'
 import { cameraTuning, type CameraRig } from '../game/camera'
 import { movementTuning } from '../game/controller'
 import type { PlayerSystem } from '../game/player'
-import type { Game, System } from '../game/runtime'
+import type { Game, System, Zone } from '../game/runtime'
 
 /**
  * Dev-only tuning panel + perf overlay (` toggles both). Loaded via dynamic
@@ -70,12 +68,17 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
     })
   })
 
-  const tp = gui.addFolder('Teleport')
-  for (const [name, x, z] of testStations) {
-    tp.add({ [name]: () => {
-      player.controller?.teleport(new Vector3(x, 0.5, z), 0)
-      rig.yaw = 0
-    } }, name)
+  // Teleports come from the zone's SPAWN_ hooks; rebuilt on each zone entry.
+  let tp = gui.addFolder('Teleport')
+  const buildTeleports = (zone: Zone) => {
+    tp.destroy()
+    tp = gui.addFolder('Teleport')
+    for (const [name, s] of zone.spawns) {
+      tp.add({ [name]: () => {
+        player.controller?.teleport(s.position.clone().setY(s.position.y + 0.3), s.facing)
+        rig.yaw = s.facing
+      } }, name)
+    }
   }
   move.close()
   cam.close()
@@ -93,6 +96,7 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
   let nextReport = 0
   const overlay: System = {
     name: 'dev-overlay',
+    enterZone: buildTeleports,
     render: (_alpha, frameTime) => {
       frames.push(frameTime * 1000)
       cpu.push(game.loop.lastCpuMs)
