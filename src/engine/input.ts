@@ -4,6 +4,7 @@
  */
 export class Input {
   private readonly keys = new Set<string>()
+  private readonly pressed = new Set<string>()
   private lookX = 0
   private lookY = 0
   /** False while a UI panel owns the keyboard. */
@@ -11,7 +12,14 @@ export class Input {
 
   constructor(private readonly canvas: HTMLCanvasElement, signal: AbortSignal) {
     const opts = { signal }
-    window.addEventListener('keydown', (e) => this.keys.add(e.code), opts)
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!e.repeat) this.pressed.add(e.code)
+        this.keys.add(e.code)
+      },
+      opts,
+    )
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), opts)
     window.addEventListener('blur', () => this.keys.clear(), opts)
     document.addEventListener(
@@ -46,6 +54,13 @@ export class Input {
 
   get run(): boolean {
     return this.down('ShiftLeft', 'ShiftRight')
+  }
+
+  /** True once per physical key press (consumed on read). */
+  consumePress(code: string): boolean {
+    const hit = this.pressed.has(code)
+    this.pressed.delete(code)
+    return hit && this.enabled
   }
 
   /** Returns and clears accumulated mouse movement in pixels. */

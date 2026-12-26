@@ -1,7 +1,8 @@
-import { CapsuleGeometry, BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
+import { Object3D, Vector3 } from 'three'
 import { Disposer } from '../engine/disposer'
 import type { Input } from '../engine/input'
 import { CharacterController, movementTuning } from './controller'
+import { Mannequin } from './mannequin'
 import type { System, Zone } from './runtime'
 
 /**
@@ -20,16 +21,21 @@ export class PlayerSystem implements System {
   /** Visual-only vertical offset that smooths step pops. */
   private stepSmoothing = 0
   private readonly disposer = new Disposer()
+  private readonly figure: Mannequin
+  /** Smoothed speed for animation blending (avoids flicker on contact jitter). */
+  private animSpeed = 0
 
   constructor(
     private readonly input: Input,
     /** Camera yaw (radians); movement is camera-relative. */
     private readonly cameraYaw: () => number,
     parent: Object3D,
-    visual?: Object3D,
   ) {
-    this.visual = visual ?? placeholderFigure()
+    const figure = new Mannequin()
+    this.figure = figure
+    this.visual = figure.root
     this.disposer.trackObject(this.visual)
+    this.disposer.track(() => figure.dispose())
     parent.add(this.visual)
   }
 
@@ -72,23 +78,12 @@ export class PlayerSystem implements System {
     this.visual.position.copy(this.renderPosition)
     this.visual.position.y += this.stepSmoothing
     this.visual.rotation.y = this.renderFacing
+    this.animSpeed += (c.speed - this.animSpeed) * (1 - Math.exp(-12 * frameTime))
+    this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime)
   }
 
   dispose(): void {
     this.visual.removeFromParent()
     this.disposer.dispose()
   }
-}
-
-/** Capsule body with a nose so facing is readable. Replaced by the mannequin. */
-function placeholderFigure(): Object3D {
-  const g = new Group()
-  const mat = new MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 })
-  const body = new Mesh(new CapsuleGeometry(0.28, 1.15, 6, 12), mat)
-  body.position.y = 0.875
-  const nose = new Mesh(new BoxGeometry(0.12, 0.08, 0.2), mat)
-  nose.position.set(0, 1.55, -0.3)
-  for (const m of [body, nose]) m.castShadow = true
-  g.add(body, nose)
-  return g
 }

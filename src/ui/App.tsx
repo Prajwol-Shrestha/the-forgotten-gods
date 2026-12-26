@@ -18,7 +18,7 @@ export function App({ game }: { game: GameApi }) {
             {mode === 'start' ? 'Movement & camera test — click to begin' : 'Paused — click to resume'}
           </span>
           <span style={{ opacity: 0.6, fontSize: 13 }}>
-            WASD move · Shift run · Mouse look · Esc pause · ` dev panel
+            WASD move · Shift run · Mouse look · C inspect view · Esc pause · ` dev panel
           </span>
         </button>
       )}
