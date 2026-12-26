@@ -1,6 +1,6 @@
 # Decision Register & Open Questions
 
-**Version:** 0.6 (Stage 2 test results reviewed, 2026-12-26)
+**Version:** 0.7 (architecture v0.3 approved; Stage 3 onward authorised, 2026-12-26)
 Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architecture: [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) v0.2. Stack: [`TECH_STACK_EVALUATION.md`](TECH_STACK_EVALUATION.md) v0.2.
 
 | Status | Meaning |
@@ -84,4 +84,4 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-47 | **Stage 3 includes:** merging static meshes per material (draw calls), `CAM_` camera volumes from Blender, and a heap-snapshot leak check across zone reloads | Results §4.3–4.4, §5 |
 | D-48 | **CC0 rigged character:** research authorised; the two free Quaternius Standard downloads were approved and done. The neutral UAL Mannequin is in use; the free Base Characters (Superhero only) are unused. **Further downloads still need your approval** | Results §4.7 |
 
-Still gated by D-42: **vertical-slice implementation is not authorised** until you finish the final architecture review.
+| D-49 | **Architecture v0.3 approved** (including §23, changes from the Stage 2 test). **Stage 3 onward is authorised**: foundation completion, then the vertical slice per the roadmap. This closes the D-42 gate | Architecture v0.3, Roadmap |
