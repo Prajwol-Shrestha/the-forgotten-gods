@@ -25,6 +25,8 @@ export class Mannequin {
   private readonly actions: Record<'idle' | 'walk' | 'run', AnimationAction>
   private readonly materials: MeshStandardMaterial[]
   private opacity = 1
+  /** Lean pivot at the feet, between the facing root and the hips. */
+  private readonly body = new Group()
 
   constructor() {
     const skin = new MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 })
@@ -44,7 +46,8 @@ export class Mannequin {
     const hips = new Group()
     hips.name = 'hips'
     hips.position.y = 0.95
-    this.root.add(hips)
+    this.root.add(this.body)
+    this.body.add(hips)
     // Torso and head grow upward from their joints.
     const torso = part('torso', hips, 0.42, 0.6, 0.24, 0, 0, 0)
     torso.children[0]!.position.y = 0.3
@@ -57,7 +60,7 @@ export class Mannequin {
 
     this.mixer = new AnimationMixer(this.root)
     this.actions = {
-      idle: this.mixer.clipAction(cycle('idle', 3.2, { armL: 0.03, armR: -0.03, legL: 0, legR: 0, torso: 0.02 }, 0.01)),
+      idle: this.mixer.clipAction(cycle('idle', 3.6, { armL: 0.06, armR: -0.05, legL: 0.02, legR: -0.02, torso: 0.07, head: 0.06 }, 0.012)),
       walk: this.mixer.clipAction(cycle('walk', 1.0, { armL: 0.45, armR: -0.45, legL: -0.5, legR: 0.5, torso: 0.04 }, 0.03)),
       run: this.mixer.clipAction(cycle('run', 0.62, { armL: 0.9, armR: -0.9, legL: -0.9, legR: 0.9, torso: 0.18 }, 0.07)),
     }
@@ -72,7 +75,14 @@ export class Mannequin {
    * Blend by ground speed: idle → walk at walkSpeed → run at runSpeed. Walk/run
    * playback rate follows speed so feet roughly match ground travel.
    */
-  update(speed: number, walkSpeed: number, runSpeed: number, dt: number): void {
+  update(speed: number, walkSpeed: number, runSpeed: number, dt: number, accel = 0, turnRate = 0): void {
+    // Lean: forward with speed and acceleration, sideways into turns (scaled by speed).
+    const k = 1 - Math.exp(-8 * dt)
+    const leanFwd = Math.max(-0.12, Math.min(0.2, 0.05 * (speed / runSpeed) + 0.025 * accel))
+    const leanSide = Math.max(-0.22, Math.min(0.22, 0.035 * turnRate * speed))
+    this.body.rotation.x += (-leanFwd - this.body.rotation.x) * k
+    this.body.rotation.z += (leanSide - this.body.rotation.z) * k
+
     const w = Math.min(1, speed / walkSpeed)
     const r = Math.max(0, Math.min(1, (speed - walkSpeed) / (runSpeed - walkSpeed)))
     this.actions.idle.setEffectiveWeight(1 - w)

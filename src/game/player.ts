@@ -26,6 +26,7 @@ export class PlayerSystem implements System {
   private readonly figure: Mannequin
   /** Smoothed speed for animation blending (avoids flicker on contact jitter). */
   private animSpeed = 0
+  private lastRenderFacing = 0
 
   constructor(
     private readonly input: Input,
@@ -82,8 +83,13 @@ export class PlayerSystem implements System {
     this.visual.position.copy(this.renderPosition)
     this.visual.position.y += this.stepSmoothing
     this.visual.rotation.y = this.renderFacing
+    const prevAnimSpeed = this.animSpeed
     this.animSpeed += (c.speed - this.animSpeed) * (1 - Math.exp(-12 * frameTime))
-    this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime)
+    const df = Math.atan2(Math.sin(this.renderFacing - this.lastRenderFacing), Math.cos(this.renderFacing - this.lastRenderFacing))
+    this.lastRenderFacing = this.renderFacing
+    const accel = frameTime > 0 ? (this.animSpeed - prevAnimSpeed) / frameTime : 0
+    const turnRate = frameTime > 0 ? df / frameTime : 0
+    this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime, accel, turnRate)
     // Fade between 1.3 m and 0.7 m from the chest so the camera never sits inside an opaque body.
     _chest.copy(this.visual.position).y += 1.2
     const near = this.camera.position.distanceTo(_chest)
