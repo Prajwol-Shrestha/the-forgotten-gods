@@ -30,6 +30,9 @@ describe('zoneBuilder', () => {
     let colVisible = 0
     zone.root.traverse((o) => { if (o.name.startsWith('COL_') && o.visible) colVisible++ })
     expect(colVisible).toBe(0)
+    let drawMeshes = 0
+    zone.root.traverse((o) => { if ((o as { isMesh?: boolean }).isMesh && o.visible) drawMeshes++ })
+    expect(drawMeshes).toBeLessThanOrEqual(10) // ~90 visual meshes merged per material
     expect(refs.n).toBe(1)
     disposer.dispose()
     expect(refs.n).toBe(0)

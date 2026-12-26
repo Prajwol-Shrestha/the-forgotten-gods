@@ -2,7 +2,7 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import type { CollisionWorld } from '../engine/collision'
 import type { Input } from '../engine/input'
 import type { CharacterController } from './controller'
-import type { System, Zone } from './runtime'
+import type { CameraVolume, System, Zone } from './runtime'
 
 export type CameraMode = 'explore' | 'inspect'
 
@@ -50,6 +50,7 @@ export class CameraRig implements System {
   pitch = MathUtils.degToRad(12)
   mode: CameraMode = 'explore'
   private collision: CollisionWorld | null = null
+  private volumes: CameraVolume[] = []
   private readonly pivot = new Vector3()
   private arm = 0
   private distance: number
@@ -77,18 +78,20 @@ export class CameraRig implements System {
 
   enterZone(zone: Zone): void {
     this.collision = zone.collision
+    this.volumes = zone.cameraVolumes
     this.yaw = zone.spawnFacing
     this.snapPivot = true
   }
 
   exitZone(): void {
     this.collision = null
+    this.volumes = []
   }
 
   render(_alpha: number, frameTime: number): void {
     const t = cameraTuning
     const dt = Math.min(frameTime, 0.1)
-    if (this.input.consumePress('KeyC')) this.mode = this.mode === 'explore' ? 'inspect' : 'explore'
+    if (this.input.consumePress('inspect')) this.mode = this.mode === 'explore' ? 'inspect' : 'explore'
 
     // Mouse look (per frame, not per simulation step, for responsiveness).
     const look = this.input.consumeLook()
@@ -105,8 +108,12 @@ export class CameraRig implements System {
     const target = this.target()
     const slow = 1 - Math.exp(-3 * dt)
     this.runBlend += (run01 - this.runBlend) * slow
+    // Designer CAM_ volumes override the automatic ceiling check (D-47).
     let covered = 0
-    if (this.collision) {
+    const volume = this.volumes.find((v) => v.box.containsPoint(_pivot.set(target.x, target.y + 1, target.z)))
+    if (volume) {
+      covered = volume.profile === 'interior' ? 1 : 0
+    } else if (this.collision) {
       _pivot.set(target.x, target.y + t.interior.pivotHeight, target.z)
       covered = this.collision.raycast(_pivot, _up, t.interior.probe) ? 1 : 0
     }

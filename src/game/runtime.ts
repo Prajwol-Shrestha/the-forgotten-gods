@@ -221,5 +221,8 @@ export class Game implements GameApi {
   private draw(alpha: number, frameTime: number): void {
     for (const s of this.systems) s.render?.(alpha, frameTime)
     this.renderer.render(this.scene, this.camera)
+    // Drop unconsumed presses only once a simulation step has had the chance to read them
+    // (at 120 Hz, half the frames run no step).
+    if (this.loop.lastSteps > 0) this.input.endFrame()
   }
 }

@@ -7,10 +7,14 @@ import { Game } from './game/runtime'
 import { zoneBuilder } from './game/zoneLoader'
 import { AssetCache } from './engine/assets'
 import { formatIssue } from './engine/level'
+import { BINDINGS_KEY, parseBindings } from './engine/bindings'
 import { App } from './ui/App'
 
 // The game runtime is created outside React, so StrictMode can't create two loops.
 const game = new Game({ maxPixelRatio: 1, shadows: true })
+const saved = parseBindings(localStorage.getItem(BINDINGS_KEY))
+game.input.bindings = saved.bindings
+for (const w of saved.warnings) console.warn(`[settings] ${w}`)
 let rig: CameraRig | null = null
 const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene, game.camera)
 rig = new CameraRig(game.camera, game.input, () => player.visual.position, () => player.controller)

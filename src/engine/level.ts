@@ -7,6 +7,8 @@
 export const PREFIXES = ['COL', 'INT', 'TRIG', 'ECHO', 'NPC', 'SPAWN', 'WP', 'CAM'] as const
 export type Prefix = (typeof PREFIXES)[number]
 export const SURFACES = ['snow', 'wood', 'stone', 'ice'] as const
+/** Camera profiles a CAM_ volume may request (camera.ts). */
+export const CAMERA_PROFILES = ['interior', 'exterior'] as const
 const HOOK = /^(COL|INT|TRIG|ECHO|NPC|SPAWN|WP|CAM)_[a-z0-9_]+$/
 /** Per-mesh collision budget (triangles). */
 export const COLLISION_TRIANGLE_BUDGET = 20000
@@ -136,7 +138,10 @@ export function validateLevel(zone: string, nodes: LevelNode[], content: LevelCo
 
   // CAM_: an empty is an anchor (dialogue/inspect framing); a mesh is a camera volume and needs a profile.
   for (const c of byPrefix('CAM')) {
-    if (c.node.isMesh && typeof c.node.extras.profile !== 'string') issue('error', `CAM_${c.id}`, 'metadata', 'camera volume with profile = <name>', 'missing')
+    const profile = c.node.extras.profile
+    if (c.node.isMesh && !(CAMERA_PROFILES as readonly unknown[]).includes(profile)) {
+      issue('error', `CAM_${c.id}`, 'metadata', `camera volume with profile = ${CAMERA_PROFILES.join('|')}`, profile === undefined ? 'missing' : JSON.stringify(profile))
+    }
   }
 
   // Content cross-check, both directions.

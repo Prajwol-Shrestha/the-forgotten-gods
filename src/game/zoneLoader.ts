@@ -1,5 +1,7 @@
 import {
   Box3,
+  BufferGeometry,
+  Material,
   Color,
   DirectionalLight,
   Fog,
@@ -11,6 +13,7 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { facts } from '../content/facts'
 import { zones, type ZoneDef, type ZoneId } from '../content/zones'
 import type { AssetCache } from '../engine/assets'
@@ -87,6 +90,7 @@ export function zoneBuilder(
       }
     }
     root.add(gltf.scene)
+    root.add(mergeStatic(gltf.scene, disposer))
     markCollision(collisionRoot)
     const collision = new CollisionWorld(collisionRoot)
 
@@ -114,4 +118,38 @@ export function zoneBuilder(
       background: new Color(def.environment.background),
     }
   }
+}
+
+/**
+ * Merges the remaining static render meshes per material and vertex layout
+ * (architecture §17: tens of draw calls, not hundreds). Transforms are baked
+ * in; originals are removed (their GPU data stays owned by the asset cache).
+ */
+function mergeStatic(scene: Object3D, disposer: { track(g: BufferGeometry): unknown }): Group {
+  const groups = new Map<string, { material: Material; parts: BufferGeometry[]; sources: Mesh[] }>()
+  scene.updateMatrixWorld(true)
+  scene.traverse((o) => {
+    const mesh = o as Mesh
+    if (!mesh.isMesh || !mesh.visible || Array.isArray(mesh.material) || (o as { isSkinnedMesh?: boolean }).isSkinnedMesh) return
+    const g = mesh.geometry
+    const key = `${mesh.material.uuid}|${Object.keys(g.attributes).sort().join(',')}|${g.index ? 'i' : 'n'}`
+    let group = groups.get(key)
+    if (!group) groups.set(key, (group = { material: mesh.material, parts: [], sources: [] }))
+    group.parts.push(g.clone().applyMatrix4(mesh.matrixWorld))
+    group.sources.push(mesh)
+  })
+  const merged = new Group()
+  merged.name = 'Static'
+  for (const { material, parts, sources } of groups.values()) {
+    const geometry = parts.length > 1 ? mergeGeometries(parts, false) : parts[0]!
+    for (const p of parts) if (p !== geometry) p.dispose()
+    if (!geometry) continue // incompatible attributes: keep the originals
+    disposer.track(geometry)
+    const mesh = new Mesh(geometry, material)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    merged.add(mesh)
+    for (const s of sources) s.removeFromParent()
+  }
+  return merged
 }

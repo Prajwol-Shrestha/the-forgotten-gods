@@ -1,5 +1,7 @@
+import { DEFAULT_BINDINGS, type Action, type Bindings } from './bindings'
+
 /**
- * Keyboard + mouse → actions. Mouse movement accumulates while pointer lock is
+ * Keyboard + mouse → actions (rebindable via `bindings`). Mouse movement accumulates while pointer lock is
  * active and is consumed once per rendered frame by the camera.
  */
 export class Input {
@@ -9,6 +11,7 @@ export class Input {
   private lookY = 0
   /** False while a UI panel owns the keyboard. */
   enabled = true
+  bindings: Bindings = DEFAULT_BINDINGS
 
   constructor(private readonly canvas: HTMLCanvasElement, signal: AbortSignal) {
     const opts = { signal }
@@ -41,26 +44,32 @@ export class Input {
     void this.canvas.requestPointerLock()
   }
 
-  private down(...codes: string[]): boolean {
-    return this.enabled && codes.some((c) => this.keys.has(c))
+  /** Whether any key bound to `action` is held. */
+  down(action: Action): boolean {
+    return this.enabled && this.bindings[action].some((c) => this.keys.has(c))
   }
 
   /** Movement intent in camera space: x = right, y = forward, each in [-1, 1]. */
   move(): { x: number; y: number } {
-    const x = Number(this.down('KeyD', 'ArrowRight')) - Number(this.down('KeyA', 'ArrowLeft'))
-    const y = Number(this.down('KeyW', 'ArrowUp')) - Number(this.down('KeyS', 'ArrowDown'))
+    const x = Number(this.down('right')) - Number(this.down('left'))
+    const y = Number(this.down('forward')) - Number(this.down('back'))
     return { x, y }
   }
 
   get run(): boolean {
-    return this.down('ShiftLeft', 'ShiftRight')
+    return this.down('run')
   }
 
-  /** True once per physical key press (consumed on read). */
-  consumePress(code: string): boolean {
-    const hit = this.pressed.has(code)
-    this.pressed.delete(code)
+  /** True once if a key bound to `action` was pressed this frame. */
+  consumePress(action: Action): boolean {
+    let hit = false
+    for (const c of this.bindings[action]) hit = this.pressed.delete(c) || hit
     return hit && this.enabled
+  }
+
+  /** Called after each rendered frame: presses nobody consumed are dropped, never replayed later. */
+  endFrame(): void {
+    this.pressed.clear()
   }
 
   /** Returns and clears accumulated mouse movement in pixels. */

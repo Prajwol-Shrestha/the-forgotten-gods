@@ -1,0 +1,51 @@
+/**
+ * Rebindable action map (architecture §8.2). Pure data and functions; Input
+ * reads it, settings persist it under its own key (survives new games, §6.1).
+ */
+export const ACTIONS = ['forward', 'back', 'left', 'right', 'run', 'inspect', 'interact'] as const
+export type Action = (typeof ACTIONS)[number]
+export type Bindings = Record<Action, string[]>
+
+/** KeyboardEvent.code values (layout-independent: WASD stays put on AZERTY). */
+export const DEFAULT_BINDINGS: Bindings = {
+  forward: ['KeyW', 'ArrowUp'],
+  back: ['KeyS', 'ArrowDown'],
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+  run: ['ShiftLeft', 'ShiftRight'],
+  inspect: ['KeyC'],
+  interact: ['KeyE'],
+}
+
+export const BINDINGS_KEY = 'aethra.settings.bindings'
+
+/** Assigns `code` as the primary key for `action`, removing it from any other action. */
+export function rebind(bindings: Bindings, action: Action, code: string): Bindings {
+  const next = {} as Bindings
+  for (const a of ACTIONS) next[a] = bindings[a].filter((c) => c !== code)
+  next[action] = [code, ...next[action]]
+  return next
+}
+
+/** Merges saved bindings over the defaults; anything malformed is ignored with a warning. */
+export function parseBindings(text: string | null): { bindings: Bindings; warnings: string[] } {
+  const bindings = structuredClone(DEFAULT_BINDINGS)
+  const warnings: string[] = []
+  if (!text) return { bindings, warnings }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { bindings, warnings: ['saved key bindings were unreadable; using defaults'] }
+  }
+  for (const [action, codes] of Object.entries((raw ?? {}) as Record<string, unknown>)) {
+    if (!(ACTIONS as readonly string[]).includes(action)) {
+      warnings.push(`ignored unknown action "${action}"`)
+    } else if (Array.isArray(codes) && codes.length > 0 && codes.every((c) => typeof c === 'string')) {
+      bindings[action as Action] = codes as string[]
+    } else {
+      warnings.push(`ignored invalid binding for "${action}"`)
+    }
+  }
+  return { bindings, warnings }
+}
