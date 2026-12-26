@@ -14,7 +14,7 @@ Labels: **Measured** = run and observed. **Not measured** = still needs your mac
 |---|---|
 | Is a physics engine needed? | **No.** The three.js `Octree` + `Capsule` addons handle every collision case in the course. three-mesh-bvh and Rapier were not needed. |
 | Does the runtime architecture hold up? | **Yes, with one controller redesign** (§4.1) and one workaround for an Octree bug (§4.2). |
-| Does movement *feel* good? | **Not yet known.** The mechanics are correct and tunable, but feel can only be judged by you playing it (§6). |
+| Does movement *feel* good? | **3/5 on every item** (user, first play): "room for improvement", a solid baseline. Specific weak points still to identify (§6). |
 | Performance on your Mac? | **Holds 60 fps** (user-reported, default settings). p95/worst frame times and the exact Mac model are still to record (§5). |
 
 ## 2. What was built
