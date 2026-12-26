@@ -1,6 +1,6 @@
 # Stage 2 Technical Test: Results
 
-**Status:** Ready for your review. Vertical slice implementation is **not** started and waits for your approval (Roadmap Stage 2 gate).
+**Status:** Reviewed 2026-12-26. Decisions D-43 to D-48 are in `OPEN_QUESTIONS.md`. Vertical slice implementation is **not** started and waits for your approval (Roadmap Stage 2 gate).
 **Branch:** `stage-2-tech-test`, 7 commits on top of the docs commit. Nothing is merged to `main`.
 **Date:** 2026-12-26
 
