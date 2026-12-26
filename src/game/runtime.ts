@@ -16,6 +16,17 @@ export interface HudState {
   error: string | null
   /** Level validation problems for the dev panel (formatted). */
   issues: string[]
+  /** Interaction prompt for the focused interactable, e.g. { verb: 'Inspect', label: 'portrait' }. */
+  prompt: { verb: string; label: string; key: string } | null
+  /** Open inspect caption or document; the traveller is frozen while set. */
+  panel: { kind: 'inspect' | 'read'; title: string; text: string } | null
+}
+
+/** An INT_ anchor bound to content (architecture §7). */
+export interface InteractableAnchor {
+  id: string
+  /** World position the prompt and inspect camera aim at. */
+  position: Vector3
 }
 
 export interface SpawnPoint {
@@ -51,6 +62,7 @@ export interface Zone {
   spawns: Map<string, SpawnPoint>
   cameraVolumes: CameraVolume[]
   triggers: Trigger[]
+  interactables: InteractableAnchor[]
   fog?: Fog
   background?: Color
 }
@@ -85,7 +97,7 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [] })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null })
   readonly hud: Store<HudState> = this.hudStore
   /** App-lifetime resources (listeners, observers). */
   private readonly disposer = new Disposer()
@@ -156,6 +168,11 @@ export class Game implements GameApi {
   }
 
   /** Level problems found while binding (shown in the dev panel). */
+  /** Interaction UI state (prompt, inspect caption, document). */
+  setInteraction(next: Partial<Pick<HudState, 'prompt' | 'panel'>>): void {
+    this.hudStore.set(next)
+  }
+
   reportIssues(lines: string[]): void {
     this.hudStore.set({ issues: lines })
   }

@@ -15,6 +15,8 @@ const _chest = new Vector3()
 export class PlayerSystem implements System {
   readonly name = 'player'
   controller: CharacterController | null = null
+  /** True while inspecting or reading: movement input is ignored. */
+  frozen = false
   /** Interpolated feet position used by camera and visuals. */
   readonly renderPosition = new Vector3()
   renderFacing = 0
@@ -74,14 +76,14 @@ export class PlayerSystem implements System {
     if (!c) return
     this.prev.copy(c.position)
     this.prevFacing = c.facing
-    const m = this.input.move()
+    const m = this.frozen ? { x: 0, y: 0 } : this.input.move()
     const yaw = this.cameraYaw()
     // Camera-relative: forward = -Z rotated by yaw.
     const sin = Math.sin(yaw)
     const cos = Math.cos(yaw)
     const x = m.x * cos - m.y * sin
     const z = -m.x * sin - m.y * cos
-    c.step({ x, z, run: this.input.run }, dt)
+    c.step({ x, z, run: !this.frozen && this.input.run }, dt)
     this.stepSmoothing -= c.stepOffset
   }
 

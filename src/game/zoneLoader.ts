@@ -19,7 +19,7 @@ import { zones, type ZoneDef, type ZoneId } from '../content/zones'
 import type { AssetCache } from '../engine/assets'
 import { CollisionWorld, markCollision } from '../engine/collision'
 import { formatIssue, nodesFromGltf, PREFIXES, validateLevel, type LevelIssue } from '../engine/level'
-import type { CameraVolume, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
+import type { CameraVolume, InteractableAnchor, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
 
 /**
  * Builds a zone from its Blender GLB (architecture §4.3): validate, then bind
@@ -56,6 +56,7 @@ export function zoneBuilder(
     const spawns = new Map<string, SpawnPoint>()
     const cameraVolumes: CameraVolume[] = []
     const triggers: Trigger[] = []
+    const interactables: InteractableAnchor[] = []
     const markerGeo = new SphereGeometry(0.25, 12, 8)
     const markerMat = new MeshBasicMaterial({ color: 0xff2a2a })
     disposer.track(markerGeo)
@@ -85,6 +86,9 @@ export function zoneBuilder(
       } else if (name.startsWith('CAM_') && (o as Mesh).isMesh) {
         cameraVolumes.push({ id: name.slice(4), box: new Box3().setFromObject(o), profile: String(o.userData.profile) })
         o.removeFromParent()
+      } else if (name.startsWith('INT_')) {
+        const position = (o as Mesh).isMesh ? new Box3().setFromObject(o).getCenter(new Vector3()) : o.getWorldPosition(new Vector3())
+        interactables.push({ id: name.slice(4), position })
       } else if (name.startsWith('TRIG_') && (o as Mesh).isMesh) {
         const { zone, spawn } = o.userData as { zone?: unknown; spawn?: unknown }
         triggers.push({ id: name.slice(5), box: new Box3().setFromObject(o), zone: zone === undefined ? undefined : String(zone), spawn: spawn === undefined ? undefined : String(spawn) })
@@ -126,6 +130,7 @@ export function zoneBuilder(
       spawns,
       cameraVolumes,
       triggers,
+      interactables,
       fog: new Fog(def.environment.background, ...def.environment.fog),
       background: new Color(def.environment.background),
     }

@@ -1,3 +1,5 @@
+import { interactablesIn } from './interactables'
+
 /** Zone catalogue: file, environment and the content the level must match. */
 export interface ZoneDef {
   /** Path under public/. */
@@ -16,13 +18,13 @@ export const zones = {
   /** Zone A (Stage 4 greybox; layout is a proposal, docs/LEVEL_VILLAGE.md). Dusk, snow. */
   village: {
     file: 'assets/zones/village.glb',
-    interactables: [],
+    interactables: interactablesIn('village'),
     environment: { background: 0x6e7c90, fog: [30, 140] },
   },
   /** Zone B (Stage 4 greybox; docs/LEVEL_SANCTUARY.md). Under the burial mound. */
   sanctuary: {
     file: 'assets/zones/sanctuary.glb',
-    interactables: [],
+    interactables: interactablesIn('sanctuary'),
     environment: { background: 0x0b0c0e, fog: [8, 45], interior: true },
   },
 } as const satisfies Record<string, ZoneDef>

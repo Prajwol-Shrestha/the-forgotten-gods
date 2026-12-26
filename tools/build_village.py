@@ -19,8 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from greybox import *  # noqa: E402,F403
 
 PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
-               marker=0x8E8A82, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
-SURFACE.update(snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
+               marker=0x8E8A82, parchment=0xD8CCB0, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
+SURFACE.update(parchment="wood", snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
                marker="stone", bark="wood", pine="wood", road="stone", dark="stone")
 
 # --- terrain -----------------------------------------------------------------
@@ -256,6 +256,49 @@ def forest():
     return n
 
 
+def interactables():
+    """INT_ anchors; ids must match src/content/interactables.ts (CI checks both ways)."""
+    def at(iid, x, y, z):
+        empty(f"INT_{iid}", x, y, z)
+
+    def at_local(iid, hx, hz, th, lx, y, lz):
+        x, z = local(hx, hz, th, lx, lz)
+        at(iid, x, y, z)
+
+    # Stand-in props so inspect has something to frame (visual only).
+    wy = height(-28, 36)
+    part("prop_letter", "parchment", 0.25, 0.02, 0.35, -28, 36, -3 * math.pi / 4, 0.6, wy + 0.46, -1.0, collide=False)
+    at_local("waystation_letter", -28, 36, -3 * math.pi / 4, 0.6, wy + 0.55, -1.0)
+    at("burial_blank_marker", -11.6, 0.8, -28)
+    at("burial_chisel_marks", -9.4, 0.8, -32.4)
+    mx, mz = MOUND[0], MOUND[1]
+    sx, sz = mx + 18 * math.sin(math.radians(15)), mz + 18 * math.cos(math.radians(15))
+    at("standing_stone", sx, height(sx, sz) + 1.4, sz)
+    for i, lx in enumerate((-0.15, 0.2)):
+        cx, cz = local(10, 12, math.pi, lx, 0.1)
+        cylinder(f"prop_cup{i}", "parchment", 0.05, 0.1, cx, 1.0, cz, segments=10, collide=False)
+    at_local("widow_cups", 10, 12, math.pi, 0, 1.0, 0)
+    part("prop_portrait_frame", "timber", 0.8, 1.0, 0.05, 10, 12, math.pi, 1.5, 1.7, -3.17, collide=False)
+    part("prop_portrait", "parchment", 0.65, 0.85, 0.06, 10, 12, math.pi, 1.5, 1.7, -3.17, collide=False)
+    at_local("widow_portrait", 10, 12, math.pi, 1.5, 1.7, -3.1)
+    at_local("forgotten_table", -13, 8, math.pi / 2, 0, 1.0, 0)
+    part("prop_records", "parchment", 0.5, 0.1, 0.35, -10, -18, 0.0, -1.0, 1.1, 0.5, collide=False)
+    part("prop_journal", "timber", 0.3, 0.06, 0.22, -10, -18, 0.0, 1.0, 1.08, 0.5, collide=False)
+    at_local("hall_records", -10, -18, 0.0, -1.0, 1.15, 0.5)
+    at_local("hall_journal", -10, -18, 0.0, 1.0, 1.15, 0.5)
+    part("prop_carvings", "timber", 2.2, 1.0, 0.08, 2, 26, math.pi, 3.0, 1.6, -3.68, collide=False)
+    at_local("elder_carvings", 2, 26, math.pi, 3.0, 1.6, -3.6)
+    box("prop_nets", "road", 1.4, 0.04, 1.0, 28.6, ICE_Y + 0.02, -28.4, ry=0.5, collide=False)
+    at("lake_nets", 28.6, ICE_Y + 0.3, -28.4)
+    at("broken_ice", 41.2, ICE_Y + 0.3, -35.2)
+    at("well_water", 0, 1.0, 0)
+    ex, ez = -23.5, -28.7
+    L = math.hypot(ex, ez)
+    at("well_channel", ex / L * 14.2, 0.3, ez / L * 14.2)
+    at_local("hunter_traps", 30, 16, -math.pi / 2, 4.5, 0.9, 0)
+    at("circle_carving", -52, height(-52, 2) + 1.1, 2)
+
+
 def spawns():
     def spawn(name, x, z, tx, tz):
         empty(f"SPAWN_{name}", x, height(x, z) + 0.05, z, facing=math.atan2(-(tx - x), -(tz - z)))
@@ -274,6 +317,7 @@ terrain()
 buildings()
 features()
 trees = forest()
+interactables()
 spawns()
 os.makedirs("asset-src/levels", exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/village.blend"), compress=True)

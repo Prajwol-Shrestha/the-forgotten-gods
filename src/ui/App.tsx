@@ -4,7 +4,7 @@ import { useStore } from './bind'
 
 export function App({ game }: { game: GameApi }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues } = useStore(game.hud)
+  const { mode, loading, error, issues, prompt, panel } = useStore(game.hud)
 
   useEffect(() => game.mount(container.current!), [game])
 
@@ -32,10 +32,34 @@ export function App({ game }: { game: GameApi }) {
               {mode === 'start' ? 'Movement & camera test — click to begin' : 'Paused — click to resume'}
             </span>
             <span style={{ opacity: 0.6, fontSize: 13 }}>
-              WASD move · Shift run · Mouse look · C inspect view · Esc pause · ` dev panel
+              WASD move · Shift run · Mouse look · E interact · C close view · Esc pause · ` dev panel
             </span>
           </button>
         )
+      )}
+      {mode === 'explore' && prompt && !panel && (
+        <div style={promptStyle} aria-live="polite">
+          <kbd style={kbd}>{prompt.key}</kbd> {prompt.verb} {prompt.label}
+        </div>
+      )}
+      {panel?.kind === 'inspect' && (
+        <>
+          <div style={vignette} />
+          <div style={caption} aria-live="polite">
+            <strong style={{ fontWeight: 'normal', fontSize: 19 }}>{panel.title}</strong>
+            <span>{panel.text}</span>
+            <span style={hint}>Mouse to look around · E to close</span>
+          </div>
+        </>
+      )}
+      {panel?.kind === 'read' && (
+        <div style={{ ...overlay, cursor: 'default', background: 'rgba(10,12,18,0.72)' }}>
+          <article style={paper} aria-label={panel.title}>
+            <h2 style={{ margin: '0 0 14px', fontWeight: 'normal', fontSize: 22 }}>{panel.title}</h2>
+            <p style={{ margin: 0, lineHeight: 1.6 }}>{panel.text}</p>
+          </article>
+          <span style={hint}>E to close</span>
+        </div>
       )}
       {import.meta.env.DEV && issues.length > 0 && (
         <ol style={issuePanel} aria-label="Level problems">
@@ -87,3 +111,63 @@ const issuePanel: React.CSSProperties = {
   background: 'rgba(10,12,16,0.85)',
   zIndex: 20,
 }
+
+const promptStyle: React.CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  bottom: '18%',
+  transform: 'translateX(-50%)',
+  padding: '6px 14px',
+  color: '#e8e4da',
+  font: '15px Georgia, serif',
+  background: 'rgba(10, 12, 18, 0.55)',
+  borderRadius: 3,
+  pointerEvents: 'none',
+}
+
+const kbd: React.CSSProperties = {
+  display: 'inline-block',
+  minWidth: 18,
+  padding: '0 5px',
+  marginRight: 6,
+  border: '1px solid rgba(232,228,218,0.6)',
+  borderRadius: 3,
+  font: '13px ui-monospace, monospace',
+  textAlign: 'center',
+}
+
+const vignette: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
+  background: 'radial-gradient(ellipse at center, transparent 35%, rgba(5,6,9,0.75) 100%)',
+}
+
+const caption: React.CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  bottom: '8%',
+  transform: 'translateX(-50%)',
+  width: 'min(560px, 90%)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  padding: '14px 18px',
+  color: '#e8e4da',
+  font: '16px Georgia, serif',
+  background: 'rgba(10, 12, 18, 0.7)',
+  pointerEvents: 'none',
+}
+
+const paper: React.CSSProperties = {
+  width: 'min(520px, 88%)',
+  maxHeight: '70%',
+  overflowY: 'auto',
+  padding: '28px 32px',
+  color: '#2b2620',
+  font: '17px Georgia, serif',
+  background: '#e9e1cf',
+  boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
+}
+
+const hint: React.CSSProperties = { opacity: 0.6, fontSize: 13, color: '#e8e4da' }

@@ -124,7 +124,21 @@ def build():
     empty("SPAWN_pool", 0, -5.45, -81.5, facing=0.0)
 
 
+def interactables():
+    """INT_ anchors; ids must match src/content/interactables.ts (CI checks both ways)."""
+    for iid, x, y, z in (
+        ("relic", 0, 1.3, -16),
+        ("burial_niche", -2.5, 0.8, -19.5),
+        ("sealed_records", 4.55, -1.0, -33.7),
+        ("sluice_gate", -17, -1.4, -35),
+        ("marks_door", 0, -0.9, -39.7),
+        ("deep_pool", 0, -4.9, -85.2),
+    ):
+        empty(f"INT_{iid}", x, y, z)
+
+
 build()
+interactables()
 os.makedirs("asset-src/levels", exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/sanctuary.blend"), compress=True)
 out = os.path.join(out_dir, "sanctuary.glb")

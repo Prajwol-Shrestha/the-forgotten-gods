@@ -66,6 +66,11 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - **Exploration playtest in greybox** (the game is exploration-first, so this is the most important early gate after movement feel).
 - **Art test:** one building plus a patch of burial ground at final quality, to prove the style is "atmospheric, not generic low-poly".
 
+**Progress (branch `stage-4-environment`):**
+- [x] Village greybox (`LEVEL_VILLAGE.md`) and sanctuary greybox (`LEVEL_SANCTUARY.md`), layouts **[PROPOSAL]**; doors between zones (TRIG_ with zone/spawn), arrival point chosen before systems enter.
+- [x] Interaction v1: content registry (`src/content/interactables.ts`, placeholder text from GDD §17.3 only), INT_ binding cross-checked by CI, focus scoring (3 m, angle-weighted, line of sight, 15 Hz), prompt, inspect (camera orbits the object, vignette, caption), document reader. 22 interactables across both zones with stand-in props.
+- [ ] Focus highlight (needs real materials), notice points, use/pickup kinds; lantern; audio v1; lightmap test; following sun; art test; reference-machine performance check; greybox exploration playtest.
+
 **Gate:** both zones walkable; inspect, read and lantern work; testers enjoy exploring the greybox; the art test is approved; performance targets met on the reference machine (model pending confirmation).
 **Risks:** lightmap workflow complexity; zone-transition memory leaks.
 

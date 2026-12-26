@@ -19,6 +19,8 @@ export const cameraTuning = {
   recoverRate: 4,
   /** Gap kept between camera and walls. */
   wallMargin: 0.22,
+  /** Object close-up (interaction inspect). */
+  focus: { distance: 1.4, minDistance: 0.45 },
   /** How fast distance/shoulder/FOV/height move toward their targets. */
   blendRate: 4,
   /** Added while running (blended by speed). */
@@ -38,6 +40,7 @@ const _dir = new Vector3()
 const _origin = new Vector3()
 const _from = new Vector3()
 const _up = new Vector3(0, 1, 0)
+const _look = new Vector3()
 const RAY_OFFSETS: ReadonlyArray<readonly [number, number]> = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]
 
 /**
@@ -60,6 +63,11 @@ export class CameraRig implements System {
   private pivotHeight = cameraTuning.pivotHeight
   private runBlend = 0
   private interiorBlend = 0
+  private focused = false
+  private focusBlend = 0
+  private orbitYaw = 0
+  private orbitPitch = 0.3
+  private readonly focusPoint = new Vector3()
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -76,7 +84,19 @@ export class CameraRig implements System {
     this.arm = m.distance
   }
 
+  /** Close-up orbit around an object (inspect); null returns to the traveller. */
+  inspect(point: Vector3 | null): void {
+    if (point) {
+      this.focusPoint.copy(point)
+      this.orbitYaw = Math.atan2(this.camera.position.x - point.x, this.camera.position.z - point.z)
+      this.orbitPitch = 0.3
+    }
+    this.focused = point !== null
+  }
+
   enterZone(zone: Zone): void {
+    this.focused = false
+    this.focusBlend = 0
     this.collision = zone.collision
     this.volumes = zone.cameraVolumes
     this.yaw = zone.spawnFacing
@@ -95,8 +115,15 @@ export class CameraRig implements System {
 
     // Mouse look (per frame, not per simulation step, for responsiveness).
     const look = this.input.consumeLook()
-    this.yaw -= look.x * t.sensitivity
-    this.pitch += look.y * t.sensitivity * (t.invertY ? -1 : 1)
+    const invert = t.invertY ? -1 : 1
+    if (this.focused) {
+      // Mouse orbits the inspected object instead of turning the traveller's view.
+      this.orbitYaw -= look.x * t.sensitivity
+      this.orbitPitch = MathUtils.clamp(this.orbitPitch + look.y * t.sensitivity * invert, -0.3, 1.2)
+    } else {
+      this.yaw -= look.x * t.sensitivity
+      this.pitch += look.y * t.sensitivity * invert
+    }
     this.pitch = MathUtils.clamp(this.pitch, MathUtils.degToRad(t.minPitchDeg), MathUtils.degToRad(t.maxPitchDeg))
 
     const c = this.subject()
@@ -173,6 +200,19 @@ export class CameraRig implements System {
     this.camera.position.copy(armOrigin).addScaledVector(_back, this.arm)
     this.camera.up.copy(_up)
     this.camera.lookAt(armOrigin)
+
+    // Inspect: blend to an orbit around the object, pulled in by walls.
+    this.focusBlend += ((this.focused ? 1 : 0) - this.focusBlend) * (1 - Math.exp(-8 * dt))
+    if (this.focusBlend > 0.001) {
+      const op = Math.cos(this.orbitPitch)
+      _dir.set(Math.sin(this.orbitYaw) * op, Math.sin(this.orbitPitch), Math.cos(this.orbitYaw) * op)
+      let d = t.focus.distance
+      const hit = this.collision?.raycast(this.focusPoint, _dir, d + t.wallMargin)
+      if (hit) d = Math.max(t.focus.minDistance, hit.distance - t.wallMargin)
+      _from.copy(this.focusPoint).addScaledVector(_dir, d)
+      this.camera.position.lerp(_from, this.focusBlend)
+      this.camera.lookAt(_look.copy(armOrigin).lerp(this.focusPoint, this.focusBlend))
+    }
     if (Math.abs(this.camera.fov - this.fov) > 0.01) {
       this.camera.fov = this.fov
       this.camera.updateProjectionMatrix()
