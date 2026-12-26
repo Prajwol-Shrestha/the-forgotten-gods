@@ -13,7 +13,8 @@ const good: LevelNode[] = [
   mesh('TRIG_lake_edge', { spawn: 'default' }),
   empty('WP_a', { links: 'b' }),
   empty('WP_b', { links: 'a' }),
-  mesh('CAM_hall'),
+  mesh('CAM_hall', { profile: 'interior' }),
+  empty('CAM_portrait_view'),
   mesh('candles', { VARIANT: 'ending.unfinished_funeral', RAKE: 1 }),
 ]
 
@@ -40,6 +41,7 @@ describe('validateLevel', () => {
       empty('WP_a', { links: 'b,c' }),
       empty('WP_b'),
       mesh('flags', { VARIANT: 'ending.unfinshed_funeral' }),
+      mesh('CAM_room'),
       { ...mesh('plain', { RAKE: 1 }), hasMaterial: false },
     ]
     const { issues } = validateLevel('village', broken, content)
@@ -58,6 +60,7 @@ describe('validateLevel', () => {
     has(/TRIG_door \(required-anchor\).*did you mean gate\?/)
     has(/WP_a \(metadata\).*WP_c missing$/)
     expect(lines.filter((l) => /INT_bowl \(content\)/.test(l))).toHaveLength(1)
+    has(/CAM_room \(metadata\) expected camera volume with profile/)
     has(/flags \(metadata\).*did you mean ending\.unfinished_funeral\?/)
     has(/plain \(metadata\) expected RAKE on an object with a material/)
     has(/\[warning\] village: interactables\.widow_portrait \(content\)/)

@@ -45,6 +45,15 @@ export interface ParsedHook {
   node: LevelNode
 }
 
+/** Reads the JSON chunk of a binary glTF (.glb). Works in the browser and Node. */
+export function glbJson(buffer: ArrayBuffer): Parameters<typeof nodesFromGltf>[0] {
+  const view = new DataView(buffer)
+  if (view.getUint32(0, true) !== 0x46546c67) throw new Error('not a .glb file')
+  const length = view.getUint32(12, true)
+  if (view.getUint32(16, true) !== 0x4e4f534a) throw new Error('.glb has no JSON chunk')
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)))
+}
+
 /** Extracts nodes from glTF JSON (`{ nodes, meshes, accessors }`). */
 export function nodesFromGltf(json: {
   nodes?: Array<{ name?: string; mesh?: number; extras?: Record<string, unknown> }>
@@ -125,8 +134,9 @@ export function validateLevel(zone: string, nodes: LevelNode[], content: LevelCo
     for (const l of links) if (!wps.has(l)) issue('error', `WP_${w.id}`, 'metadata', `links to existing WP_ ids`, `WP_${l} missing`, closest(l, [...wps]))
   }
 
+  // CAM_: an empty is an anchor (dialogue/inspect framing); a mesh is a camera volume and needs a profile.
   for (const c of byPrefix('CAM')) {
-    if (!c.node.isMesh && !Array.isArray(c.node.extras.size)) issue('error', `CAM_${c.id}`, 'metadata', 'a box mesh (volume), or size = [x, y, z]', 'empty without size')
+    if (c.node.isMesh && typeof c.node.extras.profile !== 'string') issue('error', `CAM_${c.id}`, 'metadata', 'camera volume with profile = <name>', 'missing')
   }
 
   // Content cross-check, both directions.
