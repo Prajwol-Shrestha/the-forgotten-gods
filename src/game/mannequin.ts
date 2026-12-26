@@ -13,20 +13,19 @@ import {
   Quaternion,
   QuaternionKeyframeTrack,
 } from 'three'
+import { fadeMaterials, type Figure } from './character'
 
 /**
- * Greybox traveller: jointed boxes + idle/walk/run clips driven by an
+ * Greybox traveller (fallback while the GLB loads, or if it fails): jointed boxes + idle/walk/run clips driven by an
  * AnimationMixer. Stand-in until a real rigged model exists; exercises the
  * same mixer, cross-fade and cleanup paths a GLB character will use.
  */
-export class Mannequin {
+export class Mannequin implements Figure {
   readonly root = new Group()
   private readonly mixer: AnimationMixer
   private readonly actions: Record<'idle' | 'walk' | 'run', AnimationAction>
   private readonly materials: MeshStandardMaterial[]
   private opacity = 1
-  /** Lean pivot at the feet, between the facing root and the hips. */
-  private readonly body = new Group()
 
   constructor() {
     const skin = new MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 })
@@ -46,8 +45,7 @@ export class Mannequin {
     const hips = new Group()
     hips.name = 'hips'
     hips.position.y = 0.95
-    this.root.add(this.body)
-    this.body.add(hips)
+    this.root.add(hips)
     // Torso and head grow upward from their joints.
     const torso = part('torso', hips, 0.42, 0.6, 0.24, 0, 0, 0)
     torso.children[0]!.position.y = 0.3
@@ -75,14 +73,7 @@ export class Mannequin {
    * Blend by ground speed: idle → walk at walkSpeed → run at runSpeed. Walk/run
    * playback rate follows speed so feet roughly match ground travel.
    */
-  update(speed: number, walkSpeed: number, runSpeed: number, dt: number, accel = 0, turnRate = 0): void {
-    // Lean: forward with speed and acceleration, sideways into turns (scaled by speed).
-    const k = 1 - Math.exp(-8 * dt)
-    const leanFwd = Math.max(-0.12, Math.min(0.2, 0.05 * (speed / runSpeed) + 0.025 * accel))
-    const leanSide = Math.max(-0.22, Math.min(0.22, 0.035 * turnRate * speed))
-    this.body.rotation.x += (-leanFwd - this.body.rotation.x) * k
-    this.body.rotation.z += (leanSide - this.body.rotation.z) * k
-
+  update(speed: number, walkSpeed: number, runSpeed: number, dt: number): void {
     const w = Math.min(1, speed / walkSpeed)
     const r = Math.max(0, Math.min(1, (speed - walkSpeed) / (runSpeed - walkSpeed)))
     this.actions.idle.setEffectiveWeight(1 - w)
@@ -94,19 +85,10 @@ export class Mannequin {
     this.mixer.update(dt)
   }
 
-  /** Fades the figure (camera pressed close in tight spaces). 1 = opaque. */
   setOpacity(o: number): void {
     if (Math.abs(o - this.opacity) < 0.01) return
     this.opacity = o
-    for (const m of this.materials) {
-      const fading = o < 0.99
-      if (m.transparent !== fading) {
-        m.transparent = fading
-        m.depthWrite = !fading
-        m.needsUpdate = true
-      }
-      m.opacity = o
-    }
+    fadeMaterials(this.materials, o)
   }
 
   dispose(): void {

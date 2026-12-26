@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { buildTestCourse } from './content/testCourse'
 import { CameraRig } from './game/camera'
+import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
 import { App } from './ui/App'
@@ -14,6 +15,11 @@ rig = new CameraRig(game.camera, game.input, () => player.visual.position, () =>
 game.addSystem(player)
 game.addSystem(rig)
 game.enterZone(buildTestCourse)
+
+// The mannequin stands in until the traveller GLB loads; on failure it stays.
+loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
+  .then((figure) => player.setFigure(figure))
+  .catch((err: unknown) => console.error('[aethra] traveller.glb failed to load; keeping the mannequin.', err))
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {

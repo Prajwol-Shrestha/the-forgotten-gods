@@ -1,11 +1,12 @@
-import { Object3D, Vector3 } from 'three'
+import { Group, Object3D, Vector3 } from 'three'
 import { Disposer } from '../engine/disposer'
 import type { Input } from '../engine/input'
 import { CharacterController, movementTuning } from './controller'
+import type { Figure } from './character'
 import { Mannequin } from './mannequin'
+import type { System, Zone } from './runtime'
 
 const _chest = new Vector3()
-import type { System, Zone } from './runtime'
 
 /**
  * The traveller: input → controller (fixed step) → interpolated visual (render).
@@ -17,13 +18,16 @@ export class PlayerSystem implements System {
   /** Interpolated feet position used by camera and visuals. */
   readonly renderPosition = new Vector3()
   renderFacing = 0
-  readonly visual: Object3D
+  /** Positioned and turned with the traveller; the camera follows it. */
+  readonly visual = new Group()
+  /** Lean pivot at the feet (any figure gets the same lean). */
+  private readonly lean = new Group()
   private readonly prev = new Vector3()
   private prevFacing = 0
   /** Visual-only vertical offset that smooths step pops. */
   private stepSmoothing = 0
-  private readonly disposer = new Disposer()
-  private readonly figure: Mannequin
+  private figure!: Figure
+  private figureDisposer: Disposer | null = null
   /** Smoothed speed for animation blending (avoids flicker on contact jitter). */
   private animSpeed = 0
   private lastRenderFacing = 0
@@ -36,12 +40,21 @@ export class PlayerSystem implements System {
     /** Used to fade the figure when the camera is pressed close to it. */
     private readonly camera: Object3D,
   ) {
-    const figure = new Mannequin()
-    this.figure = figure
-    this.visual = figure.root
-    this.disposer.trackObject(this.visual)
-    this.disposer.track(() => figure.dispose())
+    this.visual.add(this.lean)
     parent.add(this.visual)
+    this.setFigure(new Mannequin())
+  }
+
+  /** Swaps the visible figure (e.g. mannequin → loaded GLB), disposing the old one. */
+  setFigure(figure: Figure): void {
+    this.figureDisposer?.dispose()
+    this.figure?.root.removeFromParent()
+    const d = new Disposer()
+    d.trackObject(figure.root)
+    d.track(() => figure.dispose())
+    this.figureDisposer = d
+    this.figure = figure
+    this.lean.add(figure.root)
   }
 
   enterZone(zone: Zone): void {
@@ -89,7 +102,13 @@ export class PlayerSystem implements System {
     this.lastRenderFacing = this.renderFacing
     const accel = frameTime > 0 ? (this.animSpeed - prevAnimSpeed) / frameTime : 0
     const turnRate = frameTime > 0 ? df / frameTime : 0
-    this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime, accel, turnRate)
+    this.figure.update(this.animSpeed, c.tuning.walkSpeed, c.tuning.runSpeed, frameTime)
+    // Lean: forward with speed and acceleration, back when braking, sideways into turns.
+    const k = 1 - Math.exp(-8 * frameTime)
+    const leanFwd = Math.max(-0.12, Math.min(0.2, 0.05 * (this.animSpeed / c.tuning.runSpeed) + 0.025 * accel))
+    const leanSide = Math.max(-0.22, Math.min(0.22, 0.035 * turnRate * this.animSpeed))
+    this.lean.rotation.x += (-leanFwd - this.lean.rotation.x) * k
+    this.lean.rotation.z += (leanSide - this.lean.rotation.z) * k
     // Fade between 1.3 m and 0.7 m from the chest so the camera never sits inside an opaque body.
     _chest.copy(this.visual.position).y += 1.2
     const near = this.camera.position.distanceTo(_chest)
@@ -98,6 +117,6 @@ export class PlayerSystem implements System {
 
   dispose(): void {
     this.visual.removeFromParent()
-    this.disposer.dispose()
+    this.figureDisposer?.dispose()
   }
 }
