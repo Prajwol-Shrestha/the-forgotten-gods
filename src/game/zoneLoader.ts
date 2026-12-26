@@ -97,10 +97,12 @@ export function zoneBuilder(
     // Environment (per zone, from the catalogue; lights stay in code, not Blender).
     const hemi = new HemisphereLight(0xc9d8e8, 0x5a5040, 1.1)
     const sun = new DirectionalLight(0xfff1dc, 2.2)
-    sun.position.set(18, 30, 12)
+    // ponytail: one fixed shadow frustum over the whole zone (blurry at ~7 cm/texel);
+    // a sun that follows the traveller comes with the Stage 4 lighting work.
+    sun.position.set(54, 90, 36)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
-    Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 100 })
+    Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 230 })
     sun.shadow.bias = -0.0004
     root.add(hemi, sun, sun.target)
     disposer.track(() => sun.shadow.dispose())

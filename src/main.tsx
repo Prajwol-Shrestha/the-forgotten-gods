@@ -33,9 +33,9 @@ if (import.meta.env.DEV) {
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
-    .then(async (resumed) => { if (!resumed) await session.enter('test_course') })
+    .then(async (resumed) => { if (!resumed) await session.enter('village') })
 } else {
-  void session.enter('test_course')
+  void session.enter('village')
 }
 
 createRoot(document.getElementById('root')!).render(

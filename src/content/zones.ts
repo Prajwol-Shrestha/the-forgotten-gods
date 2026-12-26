@@ -13,6 +13,12 @@ export const zones = {
     interactables: [],
     environment: { background: 0x9fb3c8, fog: [35, 130] },
   },
+  /** Zone A (Stage 4 greybox; layout is a proposal, docs/LEVEL_VILLAGE.md). Dusk, snow. */
+  village: {
+    file: 'assets/zones/village.glb',
+    interactables: [],
+    environment: { background: 0x6e7c90, fog: [30, 140] },
+  },
 } as const satisfies Record<string, ZoneDef>
 
 export type ZoneId = keyof typeof zones

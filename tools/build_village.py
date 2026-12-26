@@ -1,0 +1,278 @@
+"""
+Zone A greybox: the village (Morhal). The layout is a PROPOSAL; see docs/LEVEL_VILLAGE.md.
+
+  Blender -b --factory-startup --python tools/build_village.py -- <out_dir>
+
+Writes <out_dir>/village.glb and asset-src/levels/village.blend. Coordinates are
+three.js space: x east, y up, z south (north = -z).
+"""
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Matrix
+
+out_dir = sys.argv[sys.argv.index("--") + 1:][0]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from greybox import *  # noqa: E402,F403
+
+PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
+               marker=0x8E8A82, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
+SURFACE.update(snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
+               marker="stone", bark="wood", pine="wood", road="stone", dark="stone")
+
+# --- terrain -----------------------------------------------------------------
+MOUND = (-30.0, -40.0, 15.0, 6.0)   # x, z, radius, height (max slope ~32°, walkable)
+LAKE = (42.0, -42.0, 30.0)          # x, z, radius of the basin
+ICE_Y = -0.5
+BOUNDARY_R = 62.0                   # invisible wall; forest continues beyond
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def height(x, z):
+    r = math.hypot(x, z)
+    h = (0.6 * math.sin(x * 0.11) * math.cos(z * 0.09) + 0.4 * math.sin(x * 0.05 + z * 0.07)) * smooth((r - 50) / 12)
+    mx, mz, mr, mh = MOUND
+    d = math.hypot(x - mx, z - mz)
+    if d < mr:
+        h += mh * 0.5 * (1 + math.cos(math.pi * d / mr))
+    lx, lz, lr = LAKE
+    return h + (-1.2 - h) * smooth((lr - math.hypot(x - lx, z - lz)) / 5)  # basin under the ice, 5 m shore
+
+
+def terrain(step=2.5, half=72.5):
+    n = int(2 * half / step) + 1
+    coords = [-half + i * step for i in range(n)]
+    verts = [(x, -z, height(x, z)) for z in coords for x in coords]  # Blender axes: (x, -z, y)
+    # Counter-clockwise seen from above (rows run south, i.e. Blender -y): normals point up.
+    faces = [(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1)
+             for j in range(n - 1) for i in range(n - 1)]
+    me = bpy.data.meshes.new("terrain")
+    me.from_pydata(verts, [], faces)
+    solid("terrain", me, "snow", 0, 0, 0)
+
+
+# --- buildings -----------------------------------------------------------------
+WALL_H, T, DOOR_W, DOOR_H, PITCH = 3.0, 0.3, 1.4, 2.3, math.radians(35)
+
+
+def local(x, z, th, lx, lz):
+    """World x/z of a point at (lx, lz) in a frame at (x, z) yawed by th (local +z faces (sin th, cos th))."""
+    c, s = math.cos(th), math.sin(th)
+    return x + lx * c + lz * s, z - lx * s + lz * c
+
+
+def part(name, m, w, h, d, x, z, th, lx, y, lz, rx=0.0, collide=True):
+    wx, wz = local(x, z, th, lx, lz)
+    return box(name, m, w, h, d, wx, y, wz, rx=rx, ry=th, collide=collide)
+
+
+def gable_mesh(depth, rise, t):
+    """Triangular gable in the local ZY plane (base along z), extruded t along x; Blender axes."""
+    pts = [(-depth / 2, 0), (depth / 2, 0), (0, rise)]
+    verts = [(sx * t / 2, -z, y) for sx in (-1, 1) for z, y in pts]
+    faces = [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]  # outward normals
+    me = bpy.data.meshes.new("gable")
+    me.from_pydata(verts, [], faces)
+    return me
+
+
+def house(hid, x, z, w, d, th, enterable, props=(), chimney=False):
+    """Walls, floor, gable roof. Door in the middle of the local +z wall. Returns ground y."""
+    y0 = 0.0
+    part(f"{hid}_floor", "timber", w, 0.3, d, x, z, th, 0, y0, 0)  # top 0.15: steppable
+    part(f"{hid}_wall_back", "wall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, -d / 2 + T / 2)
+    for side, sx in (("w", -1), ("e", 1)):
+        part(f"{hid}_wall_{side}", "wall", T, WALL_H, d, x, z, th, sx * (w / 2 - T / 2), WALL_H / 2, 0)
+        gx, gz = local(x, z, th, sx * (w / 2 - T / 2), 0)
+        solid(f"{hid}_gable_{side}", gable_mesh(d, d / 2 * math.tan(PITCH), T), "wall", gx, WALL_H, gz, ry=th)
+    front = d / 2 - T / 2
+    if enterable:
+        seg = (w - DOOR_W) / 2
+        for side, sx in (("w", -1), ("e", 1)):
+            part(f"{hid}_wall_front_{side}", "wall", seg, WALL_H, T, x, z, th, sx * (DOOR_W + seg) / 2, WALL_H / 2, front)
+        part(f"{hid}_lintel", "wall", DOOR_W, WALL_H - DOOR_H, T, x, z, th, 0, (WALL_H + DOOR_H) / 2, front)
+        iw, idp = (d - 2 * T, w - 2 * T) if abs(math.sin(th)) > 0.5 else (w - 2 * T, d - 2 * T)
+        volume(f"CAM_{hid}", iw, WALL_H, idp, x, WALL_H / 2, z, profile="interior")
+    else:
+        part(f"{hid}_wall_front", "wall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, front)
+        part(f"{hid}_door", "timber", DOOR_W, DOOR_H, 0.08, x, z, th, 0, DOOR_H / 2, d / 2 + 0.04, collide=False)
+    rise = d / 2 * math.tan(PITCH)
+    reach = d / 2 + 0.5
+    for side, sgn in (("s", 1), ("n", -1)):
+        sc = reach / 2
+        part(f"{hid}_roof_{side}", "roof", w + 0.8, 0.2, reach / math.cos(PITCH), x, z, th,
+             0, WALL_H + rise - sc * math.tan(PITCH) + 0.1, sgn * sc, rx=sgn * PITCH)
+    if chimney:
+        part(f"{hid}_chimney", "stone", 1.0, 5.0, 1.0, x, z, th, w / 2 - 1.5, WALL_H + 2.0, -d / 4, collide=False)
+    for i, (m, pw, ph, pd, lx, lz) in enumerate(props):
+        part(f"{hid}_prop{i}", m, pw, ph, pd, x, z, th, lx, 0.15 + ph / 2, lz)
+    return y0
+
+
+def buildings():
+    table = ("timber", 1.6, 0.8, 0.9, 0.0, 0.0)
+    house("widow", 10, 12, 8, 7, math.pi, True, [table, ("stone", 1.4, 1.0, 0.6, -2.4, -3.0 + 0.6), ("timber", 2.0, 0.5, 1.0, 2.6, -2.2)])
+    house("forgotten", -13, 8, 8, 7, math.pi / 2, True, [table, ("timber", 2.0, 0.5, 1.0, 2.6, -2.2), ("timber", 1.0, 1.6, 0.5, -3.2, -2.8)])
+    house("elder", 2, 26, 18, 8, math.pi, True, [("timber", 6.0, 0.8, 1.2, 0, -1.0), ("stone", 1.6, 1.0, 0.7, 7.0, -3.2), ("timber", 0.6, 2.2, 3.0, -8.3, 0)])
+    house("hall", -10, -18, 12, 9, 0.0, True, [("timber", 3.0, 0.9, 1.2, 0, 0.5), ("stone", 1.8, 1.2, 0.8, 4.0, -3.8), ("timber", 4.0, 1.8, 0.5, -3.5, -4.0)], chimney=True)
+    house("hunter", 30, 16, 7, 6, -math.pi / 2, False)
+    house("house_a", 20, -4, 7, 6, -math.pi / 2, False)
+    house("house_b", -22, 24, 7, 6, math.pi / 2, False)
+    # Hunter's lean-to on the lodge's south side (local +x with th = -pi/2 is world +z).
+    hx, hz, th = 30, 16, -math.pi / 2
+    for i, lz in enumerate((-2.5, 2.5)):
+        px, pz = local(hx, hz, th, 6.0, lz)
+        cylinder(f"hunter_post{i}", "timber", 0.12, 2.3, px, 1.15, pz, segments=8)
+    part("hunter_leanto_roof", "roof", 3.0, 0.15, 6.0, hx, hz, th, 4.9, 2.35, 0)
+    part("hunter_woodpile", "timber", 1.2, 0.9, 3.0, hx, hz, th, 4.5, 0.45, 0)
+    # Waystation: open shelter by the road (open side faces the road).
+    wx, wz, wth = -28, 36, -3 * math.pi / 4
+    y = height(wx, wz)
+    for i, (lx, lz) in enumerate(((-2, 1.4), (2, 1.4), (-2, -1.4), (2, -1.4))):
+        px, pz = local(wx, wz, wth, lx, lz)
+        cylinder(f"waystation_post{i}", "timber", 0.15, 2.6, px, y + 1.3, pz, segments=8)
+    part("waystation_back", "timber", 4.4, 2.4, 0.2, wx, wz, wth, 0, y + 1.2, -1.5)
+    part("waystation_roof", "roof", 5.0, 0.2, 3.6, wx, wz, wth, 0, y + 2.75, 0, rx=-0.15)
+    part("waystation_bench", "timber", 3.0, 0.45, 0.5, wx, wz, wth, 0, y + 0.22, -1.0)
+
+
+# --- village features --------------------------------------------------------
+def features():
+    cylinder("well", "stone", 1.2, 0.9, 0, 0.45, 0)
+    cylinder("well_water", "dark", 0.85, 0.02, 0, 0.91, 0, collide=False)
+    # Stone channel from the well toward the mound (lore: how the forgetting spreads).
+    ex, ez = -23.5, -28.7
+    L = math.hypot(ex, ez)
+    th = math.atan2(ex / L, ez / L)
+    for side, sx in (("w", -0.55), ("e", 0.55)):
+        part(f"channel_kerb_{side}", "stone", 0.25, 0.22, 12, 0, 0, th, sx, 0.11, 8)
+    part("channel_water", "dark", 0.85, 0.02, 12, 0, 0, th, 0, 0.03, 8, collide=False)
+    part("channel_grate", "dark", 1.4, 0.3, 0.6, 0, 0, th, 0, 0.15, 14.2)
+    # Road from the south-west edge to the well (visual strip on flat ground).
+    rth = 3 * math.pi / 4
+    part("road", "road", 3.2, 0.04, 48, 0, 0, rth, 0, 0.02, -(6 + 24), collide=False)
+    # Burial ground: 4 rows of markers + standing stones around the mound.
+    rng = random.Random(11)
+    for row in range(4):
+        for c in range(5):
+            box(f"marker_{row}_{c}", "marker", 0.6, 0.9, 0.15, -16 + c * 2.2, 0.45, -28 - row * 2.2,
+                rx=rng.uniform(-0.12, 0.12), ry=rng.uniform(-0.15, 0.15))
+    mx, mz, mr, _ = MOUND
+    for i, a in enumerate((-45, -15, 15, 40)):
+        sx, sz = mx + 18 * math.sin(math.radians(a)), mz + 18 * math.cos(math.radians(a))
+        box(f"standing_stone{i}", "pillar", 1.0, 3.2, 0.6, sx, height(sx, sz) + 1.3, sz, ry=math.radians(a))
+    # Sanctuary entrance at the mound's foot, facing the burial ground (sealed for now).
+    a = math.radians(30)
+    ex, ez = mx + 13 * math.sin(a), mz + 13 * math.cos(a)
+    y = height(ex, ez)
+    for side, sx in (("w", -1.3), ("e", 1.3)):
+        part(f"sanctuary_pillar_{side}", "pillar", 0.7, 3.4, 0.7, ex, ez, a, sx, y + 1.2, 0)
+    part("sanctuary_lintel", "pillar", 3.4, 0.6, 0.8, ex, ez, a, 0, y + 3.1, 0)
+    part("sanctuary_door", "dark", 1.9, 2.6, 0.3, ex, ez, a, 0, y + 1.0, -0.2)
+    part("sanctuary_apron", "stone", 4.0, 0.5, 2.5, ex, ez, a, 0, y - 0.1, 1.3)
+    # Lake: ice sheet, fishing huts, the broken-ice site.
+    lx, lz, lr = LAKE
+    cylinder("ice", "ice", lr, 0.2, lx, ICE_Y - 0.1, lz, segments=48)
+    for i, (hx, hz, th) in enumerate(((30, -30, 0.6), (38, -24, -0.3), (24, -38, 1.9))):
+        box(f"icehut{i}", "timber", 2.4, 2.2, 2.4, hx, ICE_Y + 1.1, hz, ry=th)
+        box(f"icehut{i}_roof", "roof", 2.9, 0.2, 2.9, hx, ICE_Y + 2.3, hz, ry=th)
+        part(f"icehut{i}_door", "dark", 0.8, 1.7, 0.06, hx, hz, th, 0, ICE_Y + 0.85, 1.23, collide=False)
+    bx, bz = 44, -38
+    cylinder("broken_ice_water", "water", 3.5, 0.02, bx, ICE_Y + 0.01, bz, segments=20, collide=False)
+    for i in range(9):
+        a = i / 9 * 2 * math.pi + rng.uniform(-0.2, 0.2)
+        box(f"ice_shard{i}", "ice", 1.4, 0.15, 0.9, bx + 3.9 * math.sin(a), ICE_Y + 0.15, bz + 3.9 * math.cos(a),
+            rx=rng.uniform(0.3, 0.6), ry=a)
+    # Optional stone circle in a western forest clearing.
+    cx, cz = -52, 2
+    y = height(cx, cz)
+    for i in range(7):
+        a = i / 7 * 2 * math.pi
+        box(f"circle_stone{i}", "pillar", 0.8, 1.8, 0.5, cx + 5 * math.sin(a), y + 0.8, cz + 5 * math.cos(a), ry=a)
+    box("circle_carving", "stone", 1.2, 1.2, 0.6, cx, y + 0.5, cz, ry=0.4)
+
+
+# --- forest and boundary ------------------------------------------------------
+def near_segment(px, pz, ax, az, bx, bz):
+    dx, dz = bx - ax, bz - az
+    t = max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)))
+    return math.hypot(px - ax - t * dx, pz - az - t * dz)
+
+
+def forest():
+    trunk_me = cone_mesh(0.28, 0.22, 4.0, segments=6)
+    trunk_me.materials.append(mat("bark", PALETTE["bark"]))
+    crown_me = cone_mesh(2.0, 0.0, 6.5, segments=8)
+    crown_me.materials.append(mat("pine", PALETTE["pine"]))
+
+    def obj(name, me, x, y, z, s):
+        o = bpy.data.objects.new(name, me)
+        col.objects.link(o)
+        o.matrix_world = C @ (Matrix.Translation((x, y, z)) @ Matrix.Diagonal((s, s, s, 1))) @ C.inverted()
+        return o
+
+    rng = random.Random(7)
+    lx, lz, lr = LAKE
+    mx, mz, mr, _ = MOUND
+    n = 0
+    step = 4.6
+    for i in range(-16, 17):
+        for j in range(-16, 17):
+            x, z = i * step + rng.uniform(-1.6, 1.6), j * step + rng.uniform(-1.6, 1.6)
+            r = math.hypot(x, z)
+            if not 38 <= r <= 70:
+                continue
+            if math.hypot(x - lx, z - lz) < lr + 2 or math.hypot(x - mx, z - mz) < mr + 2:
+                continue
+            if near_segment(x, z, -44, 44, -26, 26) < 9:   # road + waystation
+                continue
+            if near_segment(x, z, -34, 4, -47, 2) < 2.2 or math.hypot(x + 52, z - 2) < 8:  # path + clearing
+                continue
+            s = rng.uniform(0.8, 1.25)
+            y = height(x, z)
+            obj(f"tree{n}_trunk", trunk_me, x, y + 2.0 * s, z, s)
+            obj(f"tree{n}_crown", crown_me, x, y + (4.0 + 1.5) * s, z, s)
+            if r < BOUNDARY_R + 2:
+                c = obj(f"COL_tree{n}", trunk_me, x, y + 2.0 * s, z, s)
+                c["surface"] = "wood"
+            n += 1
+    # Invisible boundary ring.
+    seg = 24
+    for k in range(seg):
+        a = (k + 0.5) / seg * 2 * math.pi
+        x, z = BOUNDARY_R * math.sin(a), BOUNDARY_R * math.cos(a)
+        collider(f"boundary{k}", box_mesh(2 * math.pi * BOUNDARY_R / seg + 1, 8, 1), "stone", x, 3, z, ry=a)
+    return n
+
+
+def spawns():
+    def spawn(name, x, z, tx, tz):
+        empty(f"SPAWN_{name}", x, height(x, z) + 0.05, z, facing=math.atan2(-(tx - x), -(tz - z)))
+    spawn("default", -36, 36, 0, 0)
+    spawn("well", 3, 4, 0, 0)
+    spawn("widow", 10, 6, 10, 12)
+    spawn("forgotten", -7, 8, -13, 8)
+    spawn("elder", 2, 19, 2, 26)
+    spawn("hall", -10, -11, -10, -18)
+    spawn("burial", -12, -24, -24, -29)
+    spawn("lake", 20, -20, 44, -38)
+    spawn("stone_circle", -42, 3, -52, 2)
+
+
+terrain()
+buildings()
+features()
+trees = forest()
+spawns()
+os.makedirs("asset-src/levels", exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/village.blend"), compress=True)
+out = os.path.join(out_dir, "village.glb")
+export(out)
+print(f"BUILD_OK objects={len(col.objects)} trees={trees} -> {out}")

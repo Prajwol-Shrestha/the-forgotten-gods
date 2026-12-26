@@ -6,6 +6,7 @@ import type { Game, System, Zone } from '../game/runtime'
 import type { Session } from '../game/session'
 import type { AssetCache } from '../engine/assets'
 import { leakCheck } from './leakCheck'
+import { zones, type ZoneId } from '../content/zones'
 
 /**
  * Dev-only tuning panel + perf overlay (` toggles both). Loaded via dynamic
@@ -83,6 +84,9 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
       } }, name)
     }
   }
+  const zf = gui.addFolder('Zones')
+  for (const id of Object.keys(zones) as ZoneId[]) zf.add({ [id]: () => session.enter(id) }, id)
+  zf.close()
   const sf = gui.addFolder('Session')
   sf.add({ 'save (auto slot)': () => session.save('auto') }, 'save (auto slot)')
   sf.add({ 'load (auto slot)': () => session.load('auto').then((w) => w.forEach((x) => console.warn('[save]', x)), (e: Error) => alert(e.message)) }, 'load (auto slot)')
