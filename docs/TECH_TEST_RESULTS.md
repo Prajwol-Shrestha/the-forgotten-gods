@@ -14,7 +14,7 @@ Labels: **Measured** = run and observed. **Not measured** = still needs your mac
 |---|---|
 | Is a physics engine needed? | **No.** The three.js `Octree` + `Capsule` addons handle every collision case in the course. three-mesh-bvh and Rapier were not needed. |
 | Does the runtime architecture hold up? | **Yes, with one controller redesign** (§4.1) and one workaround for an Octree bug (§4.2). |
-| Does movement *feel* good? | **3/5 on every item** (user, first play): "room for improvement", a solid baseline. Weak points named: character looks stiff, movement feels weightless, camera feels off, world feels empty/flat. |
+| Does movement *feel* good? | **3/5 on every item** (user, first play): "room for improvement", a solid baseline. Weak points named: character looks stiff, movement feels weightless, camera feels off, world feels empty/flat. A **feel pass** addressed the first three (§4.6). **Re-rating pending.** |
 | Performance on your Mac? | **Holds 60 fps** (user-reported, default settings). p95/worst frame times and the exact Mac model are still to record (§5). |
 
 ## 2. What was built
@@ -29,7 +29,7 @@ All of it follows architecture §22, so none of it is throwaway.
   - pauses when the tab is hidden;
   - React only draws the start/pause overlay, through the custom store (`src/game/runtime.ts`, `src/ui/`).
 - **Collision world** over three's Octree, built only from meshes on the collision layer (named `COL_*`) (`src/engine/collision.ts`).
-- **Character controller:** walk 1.8 m/s, run 4.4 m/s, eased acceleration and turning, steps, slopes, ground snap, ledges, ceilings (`src/game/controller.ts`).
+- **Character controller:** walk 1.8 m/s, run 4.4 m/s, moves along its facing with turn slowdown and momentum (feel pass), steps, slopes, ground snap, ledges, ceilings (`src/game/controller.ts`).
 - **Player system:**
   - movement relative to the camera;
   - interpolated visuals;
@@ -61,14 +61,14 @@ All of it follows architecture §22, so none of it is throwaway.
 
 ## 3. Automated tests (Measured)
 
-`npm test`: **23/23 pass.**
+`npm test`: **25/25 pass.**
 
 | Area | Tests |
 |---|---|
 | Loop (6) | 60 Hz → 1 step; 30 fps → 2 steps; 120 fps interpolation alpha; freeze capped at 5 steps with backlog dropped; time conserved; negative frame time ignored |
 | Disposer (4) | reverse order, AbortSignal, shared resources disposed once, track after dispose throws |
 | Collision (2) | unmarked meshes ignored; **regression:** surface on the Octree's max bounds is hit |
-| Controller (11) | lands and grounds; reaches walk speed and stops; stopped by a wall; **no tunnelling through a 5 cm wall at run speed**; climbs a 0.25 m step; blocked by a 0.45 m step; stands still on 30° (no sliding); climbs 30° but not 45°; stays grounded walking down stairs; drops off a ledge and lands; doesn't pass under a low ceiling edge |
+| Controller (13) | lands and grounds; reaches walk speed and stops; **pivots when reversing (no skating backwards)**; **carries momentum when stopping**; stopped by a wall; **no tunnelling through a 5 cm wall at run speed**; climbs a 0.25 m step; blocked by a 0.45 m step; stands still on 30° (no sliding); climbs 30° but not 45°; stays grounded walking down stairs; drops off a ledge and lands; doesn't pass under a low ceiling edge |
 
 `npm run build` and `tsc` (strict) are clean.
 
@@ -119,6 +119,21 @@ Twenty zone reloads in a row:
 ### 4.5 Catch-up limit works under real stalls (Measured)
 
 In the throttled 1 fps pane, every frame ran the 5-step cap and dropped the rest of the backlog. There was no spiral of death, and the simulation stayed stable.
+
+### 4.6 Feel pass after the first play
+
+Your first play rated everything 3/5. The feel pass addressed three of the four named gaps. All values are live in the dev panel.
+
+| Gap | Change | Checked |
+|---|---|---|
+| Movement feels weightless | The traveller moves where they face. Speed drops while turning away from the input (`turnSlowdown` 0.85), so reversals become quick pivots. Acceleration 14 → 9, deceleration 18 → 11 (a short carry of momentum), turn rate 12 → 10 | 2 new unit tests |
+| Camera feels off | **Running:** FOV +7°, arm +0.6 m. **Under a ceiling:** lower pivot, narrower shoulder, FOV +10°. **Camera pressed close:** traveller fades. **Retuned defaults:** arm 3.8 m, pivot 1.6 m, pitch 12°, sensitivity 0.002, softer follow | Browser: FOV 60 → 67 when running; camera height in the low room 1.5–1.65 m; fade to 15% at 0.6 m |
+| Character looks stiff | Leans forward when accelerating (~10°), back when braking, and sideways into turns (~8°). Idle has breathing, head drift and a slight weight shift | Browser: lean values read back |
+| World feels empty/flat | **Not addressed.** This is art, lighting and audio, which belong to the vertical slice | |
+
+**Tried and removed: auto-recentring the camera behind the traveller.** Movement is relative to the camera, so holding W already turns the traveller toward where the camera looks. Recentring only engaged on diagonals, where it made the traveller circle.
+
+**Level-design rule (recommended):** in rooms around 4 m across, the traveller still blocks the centre of the view, because no camera arm fits. Interiors meant for exploring should be at least 5–6 m across, or be shaped so the camera can sit in a doorway.
 
 ## 5. Performance
 
