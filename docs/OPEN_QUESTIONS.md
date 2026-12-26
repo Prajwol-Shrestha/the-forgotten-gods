@@ -80,8 +80,8 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-43 | **Collision: three.js Octree + Capsule, no physics engine.** three-mesh-bvh and Rapier not needed (resolves I-01). Includes the Octree max-bounds workaround | Results §4.2 |
 | D-44 | **Floating-capsule controller** approved, replacing the push-out + step-up design. Obstacles under `stepHeight` (0.35 m) are stepped over | Results §4.1, Architecture §6, §22 |
 | D-45 | **Movement/camera feel accepted as the baseline** ("okay for now") after the feel pass. Polish continues once real assets exist | Results §4.6 |
-| D-46 | **Blender will be installed** (by you). Stage 3 tests the real pipeline: Blender → GLB → name/metadata validation | Roadmap Stage 3 |
+| D-46 | **Blender installed** (5.3.1, confirmed 2026-12-26; already used headless to trim the character). Stage 3 tests the real pipeline: Blender → GLB → name/metadata validation | Roadmap Stage 3 |
 | D-47 | **Stage 3 includes:** merging static meshes per material (draw calls), `CAM_` camera volumes from Blender, and a heap-snapshot leak check across zone reloads | Results §4.3–4.4, §5 |
-| D-48 | **CC0 rigged character:** research authorised. **Each download needs your approval** of file, source, licence and size | — |
+| D-48 | **CC0 rigged character:** research authorised; the two free Quaternius Standard downloads were approved and done. The neutral UAL Mannequin is in use; the free Base Characters (Superhero only) are unused. **Further downloads still need your approval** | Results §4.7 |
 
 Still gated by D-42: **vertical-slice implementation is not authorised** until you finish the final architecture review.

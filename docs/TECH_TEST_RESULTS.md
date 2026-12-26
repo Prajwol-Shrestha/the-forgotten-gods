@@ -39,7 +39,7 @@ All of it follows architecture §22, so none of it is throwaway.
   - shoulder offset that pulls in near walls;
   - 5-ray collision (snaps in, eases out);
   - explore/inspect modes on `C`, blending distance, shoulder and FOV (`src/game/camera.ts`).
-- **Greybox mannequin:** idle/walk/run on an `AnimationMixer`, blended by speed (`src/game/mannequin.ts`).
+- **Traveller stand-in (added after review):** the CC0 Quaternius UAL mannequin, 13.7k triangles, 903 kB GLB, blending idle/walk/jog/sprint by speed with clip rates matched to measured stride speeds (`src/game/character.ts`, §4.7). The greybox box mannequin (`src/game/mannequin.ts`) shows until it loads and stays as the fallback.
 - **Test course**, built in code (`src/content/testCourse.ts`):
   - stairs with 0.15 / 0.25 / 0.40 m steps;
   - ramps at 20° / 30° / 40°;
@@ -57,7 +57,7 @@ All of it follows architecture §22, so none of it is throwaway.
 
 **Deviations from the plan:**
 - **Course built in code, not exported from Blender.** Blender isn't installed here. Solids still use `COL_*` names, but the Blender → GLB → validation path is **untested**.
-- **Character is a greybox mannequin, not a CC0 model.** Downloading assets needs your OK. The mixer, cross-fade and cleanup paths are exercised the same way a GLB character would exercise them.
+- **Character:** started as a greybox mannequin. After your approval it was replaced by a CC0 GLB character (§4.7).
 
 ## 3. Automated tests (Measured)
 
@@ -135,6 +135,18 @@ Your first play rated everything 3/5. The feel pass addressed three of the four 
 
 **Level-design rule (recommended):** in rooms around 4 m across, the traveller still blocks the centre of the view, because no camera arm fits. Interiors meant for exploring should be at least 5–6 m across, or be shaped so the camera can sit in a doorway.
 
+### 4.7 CC0 traveller stand-in (after review, D-48)
+
+- **Downloaded, with your approval:** both free "Standard" zips from Quaternius on itch.io: Universal Base Characters (129 MB) and Universal Animation Library (16 MB). Both are CC0. They were kept in a scratch folder outside the repo.
+- **Finding:** the free Base Characters tier only has **Superhero** proportions. The Regular bodies are in the paid Source tier ($19.99). Superhero bodies clash with the ordinary-traveller brief, so they are **not used**.
+- **Used instead:** the Animation Library's own neutral **Mannequin**, which already matches its clips. `tools/trim_character.py` (headless Blender 5.3) trims it to the mesh, its 65-bone armature and 5 clips: `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, `Interact`. Result: 903 kB, 1.77 m tall (the controller is 1.75 m). Credits are in `public/assets/characters/CREDITS.md`.
+- **Clip speeds, measured from foot motion:**
+  - walk 1.22 m/s (ground-contact speed; the 2×range estimate agrees at 1.20);
+  - jog ≈ 3.2 m/s and sprint ≈ 4.05 m/s (2×range estimate; their ground-contact samples were too few).
+  - At your walk speed of 1.8 m/s the walk clip plays 1.48× fast. That's slightly hurried, but the feet stay planted. If it looks rushed, try `walkSpeed` 1.4–1.5 in the panel.
+- **Verified in the browser:** the GLB loads, faces the correct way (corrected 180°), walks with blended clips, and the camera, fade and lean all work with it.
+- **Not yet checked:** foot sliding judged by eye at every speed, and how it looks in motion. That's your replay.
+
 ## 5. Performance
 
 | Metric | Value | Notes |
@@ -181,7 +193,6 @@ Open the URL, click to start, and press ` for the panel. Then:
 ## 7. Not tested (explicitly)
 
 - Blender export, `COL_`/`INT_`/… validation and GLB loading.
-- A real rigged GLB character.
 - Real pointer-lock play by a human: I drove the game with synthetic keys from the console.
 - Mouse sensitivity.
 - Fall damage, jumping, swimming, interaction, NPCs, facts, saves, audio: out of scope until the vertical slice is approved.
