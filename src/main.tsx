@@ -1,0 +1,45 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { CameraRig } from './game/camera'
+import { loadTraveller } from './game/character'
+import { PlayerSystem } from './game/player'
+import { Game } from './game/runtime'
+import { Session } from './game/session'
+import { AssetCache } from './engine/assets'
+import { BINDINGS_KEY, parseBindings } from './engine/bindings'
+import { App } from './ui/App'
+
+// The game runtime is created outside React, so StrictMode can't create two loops.
+const game = new Game({ maxPixelRatio: 1, shadows: true })
+const saved = parseBindings(localStorage.getItem(BINDINGS_KEY))
+game.input.bindings = saved.bindings
+for (const w of saved.warnings) console.warn(`[settings] ${w}`)
+let rig: CameraRig | null = null
+const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene, game.camera)
+rig = new CameraRig(game.camera, game.input, () => player.visual.position, () => player.controller)
+game.addSystem(player)
+game.addSystem(rig)
+const assets = new AssetCache()
+const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
+
+// The mannequin stands in until the traveller GLB loads; on failure it stays.
+loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
+  .then((figure) => player.setFigure(figure))
+  .catch((err: unknown) => console.error('[aethra] traveller.glb failed to load; keeping the mannequin.', err))
+
+// Dev-only console handle for automated checks and measurements.
+if (import.meta.env.DEV) {
+  Object.assign(window, { __aethra: { game, player, rig, assets, session } })
+  void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
+  void import('./dev/devReload')
+    .then((m) => m.installDevReload(session, assets, rig!))
+    .then(async (resumed) => { if (!resumed) await session.enter('test_course') })
+} else {
+  void session.enter('test_course')
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App game={game} />
+  </StrictMode>,
+)

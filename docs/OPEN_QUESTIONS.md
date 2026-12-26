@@ -1,6 +1,6 @@
 # Decision Register & Open Questions
 
-**Version:** 0.5 (architecture approved, 2026-12-26)
+**Version:** 0.7 (architecture v0.3 approved; Stage 3 onward authorised, 2026-12-26)
 Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architecture: [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) v0.2. Stack: [`TECH_STACK_EVALUATION.md`](TECH_STACK_EVALUATION.md) v0.2.
 
 | Status | Meaning |
@@ -73,75 +73,16 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-41 | Blender as the level editor with naming conventions; baked lighting as the core approach; testing approach per §18; TypeScript strict | §4, §3, §18 |
 | D-42 | **Sequencing:** collision test → movement and camera validated in a **small test environment** → **your review of the test results and final architecture** → only then vertical-slice implementation. Passing the collision test does not authorise building gameplay systems | Roadmap Stage 2 |
 
----
+### Stage 2 test outcomes (approved 2026-12-26, see `TECH_TEST_RESULTS.md`)
 
-## 2. Approved candidates
-
-| # | Item | Notes |
+| # | Decision | Where |
 |---|---|---|
-| C-01 | **Vite** (build tool) | Used in the Stage 2 test; confirmed by its results |
-| C-02 | **Vitest** (tests) | Used for deterministic simulation tests in Stage 2 |
+| D-43 | **Collision: three.js Octree + Capsule, no physics engine.** three-mesh-bvh and Rapier not needed (resolves I-01). Includes the Octree max-bounds workaround | Results §4.2 |
+| D-44 | **Floating-capsule controller** approved, replacing the push-out + step-up design. Obstacles under `stepHeight` (0.35 m) are stepped over | Results §4.1, Architecture §6, §22 |
+| D-45 | **Movement/camera feel accepted as the baseline** ("okay for now") after the feel pass. Polish continues once real assets exist | Results §4.6 |
+| D-46 | **Blender installed** (5.3.1, confirmed 2026-12-26; already used headless to trim the character). Stage 3 tests the real pipeline: Blender → GLB → name/metadata validation | Roadmap Stage 3 |
+| D-47 | **Stage 3 includes:** merging static meshes per material (draw calls), `CAM_` camera volumes from Blender, and a heap-snapshot leak check across zone reloads | Results §4.3–4.4, §5 |
+| D-48 | **CC0 rigged character:** research authorised; the two free Quaternius Standard downloads were approved and done. The neutral UAL Mannequin is in use; the free Base Characters (Superhero only) are unused. **Further downloads still need your approval** | Results §4.7 |
 
----
-
-## 3. Under investigation
-
-| # | Item | Status | How it gets decided |
-|---|---|---|---|
-| I-01 | **Collision approach** (Rapier needed?) | **Test APPROVED** (D-42). Expectation: no physics engine needed | Stage 2a: Octree + Capsule → three-mesh-bvh → Rapier only if both fail. **Movement feel is the priority**, not only technical correctness |
-| I-02 | **Ink** | Not committed; typed TS dialogue data planned | Revisit if dialogue exceeds ~10k words, branches deeply, or a non-programmer writer joins |
-| I-03 | Naming system consistency | Nythvale system drafted (`LORE_PROPOSALS.md` §8) | Check against rough sound profiles for all five regions |
-
----
-
-## 4. Proposals awaiting approval
-
-### 4.1 Lore proposals
-| ID | Proposal |
-|---|---|
-| L-03 | Early winter, partly frozen lake |
-| L-14 | Six drowned |
-| L-15 | The forgetting spreads through connected water (basis of the Contain ending and the sluice puzzle) |
-| L-22 | Sanctuary architecture details |
-| L-41a | Lake-dweller appearance and sound-drawn behaviour |
-| L-42–L-44 | Creature evidence, non-hostile small ones, reactions to the ending |
-| L-54a | Echoes come from the memories given to the water (implied, not stated) |
-| L-66 | Held-name tradition (liked; stays a proposal until I-03) |
-
-### 4.2 Design proposals (non-lore)
-| Item | Where |
-|---|---|
-| Time budget (~50% exploring, conversation ≤ 10–15%) | GDD §1 |
-| Lantern raking-light mechanic | GDD §8.3 |
-| Echo as frozen tableaux | GDD §16 |
-| Three puzzles; marks kept separate from names | GDD §10, systems §14 |
-| Combat avoidance through sound and lantern light | GDD §11 |
-| Slice size: 45–60 min, 2 zones, 4 interiors, 5 NPCs, ~2,000 words of dialogue | Vertical slice §2 |
-
----
-
-## 5. Open (needs information from you)
-
-| # | Question | Why it matters |
-|---|---|---|
-| O-01 | **Your Mac's exact model** (Apple menu → About This Mac: model, year, and the graphics line under More Info / System Report → Graphics/Displays) | Sets the reference device and performance tiers. **Not locked.** Until confirmed, budgets target Intel Mac integrated graphics (the weaker case). Note: a hardware query from this session reported a MacBook Air M1. I'm not assuming you have two machines; your check settles it |
-
----
-
-## 6. Deferred (no action needed)
-
-Hosting (itch.io likely), gamepad, mobile, voice acting, translation, protagonist name and appearance, more regions, whether the deep mysteries are ever answered.
-
----
-
-## 7. Lore tensions
-
-| # | Item | Resolution |
-|---|---|---|
-| E1 | "Priest" vs. Nythvale institutions | Burial custodian (D-08) |
-| E2 | Supernatural abilities vs. an ordinary protagonist | Relic-based Echo, cause open (D-16) |
-| E3 | Hostile entity vs. "the Hollow is no boss" | Lake-dwellers (D-14, D-30) |
-| E4 | Local resolution without answering canon mysteries | D-10, D-11 |
-| E5 | "Carry the memories" made the protagonist central | Replaced by the Unfinished Funeral (D-27) |
-
-No contradiction between the brief and the Lore Bible remains open.
+| D-49 | **Architecture v0.3 approved** (including §23, changes from the Stage 2 test). **Stage 3 onward is authorised**: foundation completion, then the vertical slice per the roadmap. This closes the D-42 gate | Architecture v0.3, Roadmap |
+| D-50 | **Stage 3 foundation built; gate passed** (zone round-trips ×5 with no leaks, save fixtures, broken-GLB validation). KTX2, content-module HMR and the rebinding screen deferred with reasons. Awaiting review | STAGE_3_RESULTS.md |

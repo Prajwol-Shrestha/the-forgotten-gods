@@ -1,0 +1,228 @@
+import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Disposer } from '../engine/disposer'
+import { Input } from '../engine/input'
+import type { CollisionWorld } from '../engine/collision'
+import { Loop } from '../engine/loop'
+import { applyPixelRatio, createRenderer, type RenderSettings } from '../engine/renderer'
+import { createStore, type Store } from '../ui/store'
+
+export type Mode = 'start' | 'explore' | 'paused'
+
+export interface HudState {
+  mode: Mode
+  /** Non-null while a zone loads (loading screen). */
+  loading: string | null
+  /** Non-null when loading failed (error screen with retry, §22.6). */
+  error: string | null
+  /** Level validation problems for the dev panel (formatted). */
+  issues: string[]
+}
+
+export interface SpawnPoint {
+  position: Vector3
+  facing: number
+}
+
+/** A CAM_ volume: while the pivot is inside, the camera uses `profile`. */
+export interface CameraVolume {
+  id: string
+  box: Box3
+  profile: string
+}
+
+/** Everything that belongs to one visit of one zone (architecture §22.1). */
+export interface Zone {
+  id: string
+  root: Group
+  disposer: Disposer
+  collision: CollisionWorld
+  spawn: Vector3
+  /** Facing at spawn, radians around Y (0 = -Z). */
+  spawnFacing: number
+  /** Named SPAWN_ points (including 'default'). */
+  spawns: Map<string, SpawnPoint>
+  cameraVolumes: CameraVolume[]
+  fog?: Fog
+  background?: Color
+}
+
+export type ZoneBuilder = (disposer: Disposer) => Omit<Zone, 'disposer'> | Promise<Omit<Zone, 'disposer'>>
+
+/** Lifecycle contract every system implements (architecture §22.0). */
+export interface System {
+  readonly name: string
+  enterZone?(zone: Zone): void
+  /** Fixed 60 Hz simulation step. */
+  update?(dt: number): void
+  /** Once per displayed frame; alpha interpolates between simulation steps. */
+  render?(alpha: number, frameTime: number): void
+  exitZone?(zone: Zone): void
+  dispose?(): void
+}
+
+/** The narrow surface React is allowed to see (architecture §22.4). */
+export interface GameApi {
+  hud: Store<HudState>
+  /** Request pointer lock and start or resume play. Must be called from a user gesture. */
+  begin(): void
+  /** Retry the last zone load after an error. */
+  retry(): void
+  mount(container: HTMLElement): () => void
+}
+
+export class Game implements GameApi {
+  readonly scene = new Scene()
+  readonly camera = new PerspectiveCamera(60, 1, 0.1, 400)
+  readonly renderer: WebGLRenderer
+  readonly input: Input
+  readonly loop: Loop
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [] })
+  readonly hud: Store<HudState> = this.hudStore
+  /** App-lifetime resources (listeners, observers). */
+  private readonly disposer = new Disposer()
+  private readonly systems: System[] = []
+  private container: HTMLElement | null = null
+  zone: Zone | null = null
+  private zoneToken = 0
+  private lastBuild: ZoneBuilder | null = null
+
+  constructor(readonly settings: RenderSettings) {
+    this.renderer = createRenderer(settings)
+    this.disposer.track(this.renderer)
+    this.scene.background = new Color(0x9fb3c8)
+    this.input = new Input(this.renderer.domElement, this.disposer.signal)
+    this.loop = new Loop(
+      (dt) => this.step(dt),
+      (alpha, frameTime) => this.draw(alpha, frameTime),
+    )
+    const opts = { signal: this.disposer.signal }
+    document.addEventListener('pointerlockchange', () => this.syncMode(), opts)
+    document.addEventListener(
+      'visibilitychange',
+      () => (document.hidden ? this.loop.stop() : this.syncMode()),
+      opts,
+    )
+  }
+
+  addSystem(system: System): void {
+    this.systems.push(system)
+    if (this.zone) system.enterZone?.(this.zone)
+  }
+
+  /**
+   * Exits the current zone, builds the next (possibly async) and enters it.
+   * A newer call supersedes an older one still loading. Failures show the
+   * error screen; nothing half-built is left behind.
+   */
+  async enterZone(build: ZoneBuilder): Promise<Zone | null> {
+    const token = ++this.zoneToken
+    this.lastBuild = build
+    this.exitZone()
+    this.hudStore.set({ loading: 'Loading…', error: null, issues: [] })
+    const disposer = new Disposer()
+    try {
+      const parts = await build(disposer)
+      if (token !== this.zoneToken) {
+        disposer.dispose()
+        return null
+      }
+      const zone: Zone = { ...parts, disposer }
+      this.scene.add(zone.root)
+      this.scene.fog = zone.fog ?? null
+      if (zone.background) this.scene.background = zone.background
+      this.zone = zone
+      for (const s of this.systems) s.enterZone?.(zone)
+      this.hudStore.set({ loading: null })
+      this.draw(1, 0)
+      return zone
+    } catch (err) {
+      disposer.dispose()
+      console.error('[aethra] zone failed to load', err)
+      if (token === this.zoneToken) {
+        const detail = err instanceof Error ? err.message : String(err)
+        this.hudStore.set({ loading: null, error: `This area couldn't be loaded. ${detail}` })
+      }
+      return null
+    }
+  }
+
+  /** Level problems found while binding (shown in the dev panel). */
+  reportIssues(lines: string[]): void {
+    this.hudStore.set({ issues: lines })
+  }
+
+  retry(): void {
+    if (this.lastBuild) void this.enterZone(this.lastBuild)
+  }
+
+  exitZone(): void {
+    const zone = this.zone
+    if (!zone) return
+    for (let i = this.systems.length - 1; i >= 0; i--) this.systems[i]!.exitZone?.(zone)
+    this.scene.remove(zone.root)
+    this.scene.fog = null
+    zone.disposer.dispose()
+    this.zone = null
+  }
+
+  begin(): void {
+    this.input.requestPointerLock()
+  }
+
+  mount(container: HTMLElement): () => void {
+    const canvas = this.renderer.domElement
+    container.appendChild(canvas)
+    this.container = container
+    const observer = new ResizeObserver(() => this.resize())
+    observer.observe(container)
+    this.resize()
+    return () => {
+      observer.disconnect()
+      canvas.remove()
+      this.container = null
+    }
+  }
+
+  /** Re-applies size and pixel ratio (after a container or settings change). */
+  resize(): void {
+    if (!this.container) return
+    const { clientWidth: w, clientHeight: h } = this.container
+    applyPixelRatio(this.renderer, this.settings.maxPixelRatio)
+    this.renderer.setSize(w, h)
+    this.camera.aspect = w / Math.max(h, 1)
+    this.camera.updateProjectionMatrix()
+    this.draw(1, 0)
+  }
+
+  /** Aborted when the game is disposed; for app-lifetime listeners. */
+  get signal(): AbortSignal {
+    return this.disposer.signal
+  }
+
+  dispose(): void {
+    this.loop.stop()
+    this.exitZone()
+    for (const s of this.systems) s.dispose?.()
+    this.disposer.dispose()
+  }
+
+  private syncMode(): void {
+    const locked = this.input.pointerLocked
+    const mode: Mode = locked ? 'explore' : this.hud.getSnapshot().mode === 'start' ? 'start' : 'paused'
+    this.hudStore.set({ mode })
+    if (locked && !document.hidden) this.loop.start()
+    else this.loop.stop()
+  }
+
+  private step(dt: number): void {
+    for (const s of this.systems) s.update?.(dt)
+  }
+
+  private draw(alpha: number, frameTime: number): void {
+    for (const s of this.systems) s.render?.(alpha, frameTime)
+    this.renderer.render(this.scene, this.camera)
+    // Drop unconsumed presses only once a simulation step has had the chance to read them
+    // (at 120 Hz, half the frames run no step).
+    if (this.loop.lastSteps > 0) this.input.endFrame()
+  }
+}

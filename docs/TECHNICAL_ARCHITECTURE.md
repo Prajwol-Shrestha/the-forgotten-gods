@@ -1,9 +1,9 @@
-# Technical Architecture (v0.2, review draft)
+# Technical Architecture (v0.3, final review after Stage 2)
 
-**Version:** 0.2 (2026-12-26). **Purpose:** the architecture to review **before any implementation**. Each area states the approach, the trade-offs, and what would make us change it.
+**Version:** 0.3 (2026-12-26). v0.2 was approved before coding; v0.3 folds in what the Stage 2 technical test changed (**§23 lists every change**). **Purpose:** the final review before the vertical slice is authorised. Each area states the approach, the trade-offs, and what would make us change it.
 **Stack basis:** `TECH_STACK_EVALUATION.md` v0.2. Items marked **[INVESTIGATE]** are settled by a spike before they're built on.
 
-Contents: 1 Principles · 2 Overview · 3 Rendering · 4 Scene structure and level authoring · 5 Game loop · 6 World-state management · 7 Interaction · 8 Player, camera, collision · 9 NPCs, enemies, combat · 10 Dialogue · 11 Investigation, quests, endings · 12 Echo, strain, lantern · 13 Save/load · 14 UI · 15 Audio · 16 Asset pipeline · 17 Performance architecture · 18 Testing approach · 19 Folder structure · 20 Known ceilings · 21 Review checklist
+Contents: 1 Principles · 2 Overview · 3 Rendering · 4 Scene structure and level authoring · 5 Game loop · 6 World-state management · 7 Interaction · 8 Player, camera, collision · 9 NPCs, enemies, combat · 10 Dialogue · 11 Investigation, quests, endings · 12 Echo, strain, lantern · 13 Save/load · 14 UI · 15 Audio · 16 Asset pipeline · 17 Performance architecture · 18 Testing approach · 19 Folder structure · 20 Known ceilings · 21 Review checklist · 22 Runtime design · 23 Changes from the Stage 2 test
 
 ---
 
@@ -215,22 +215,23 @@ React components subscribe with `useSyncExternalStore(store.subscribe, selector)
 
 ## 8. Player, camera, collision
 
-### 8.1 Collision [INVESTIGATE]
-- Collision world built from `COL_*` meshes at zone load: **three.js Octree** first, three-mesh-bvh as fallback (spike in the stack doc §3).
-- Our movement code: capsule sweep and push-out; step-up probe; slope limit; ground snap; no tunnelling (substeps if the speed per frame exceeds the capsule radius).
+### 8.1 Collision [DECIDED: D-43]
+- Collision world built from `COL_*` meshes at zone load: **three.js Octree** (padded-bounds subclass, §23). three-mesh-bvh and Rapier were not needed.
+- Our movement code: floating capsule with sub-stepped horizontal push-out, ground rays for step-up/slope/snap; no tunnelling (sub-steps ≤ radius × 0.5). *(Revised after Stage 2; was a capsule push-out + step-up probe.)*
 - Triggers: box tests against `TRIG_*` volumes.
 
 ### 8.2 Player controller
 - Input action map (rebindable): move, look, run, interact, lantern, echo, dodge, strike, heavy strike, journal, board, pause.
-- Camera-relative movement; acceleration and deceleration curves; turn-toward-movement; walk is the default pace (exploration-first), run on Shift.
+- Camera-relative input; the traveller **moves along their facing**, which turns toward the input, with speed dropping while facing away (`turnSlowdown`), so reversals pivot instead of skating. Acceleration and deceleration curves; walk is the default pace (exploration-first), run on Shift.
 - Dodge: short burst with an invulnerability window and a stamina cost.
 - **Movement noise level** (walk/run/strike) is published for the lake-dwellers' hearing.
 - Tuning values live in one config object, adjustable live through a dev panel.
 
 ### 8.3 Camera rig
-- Pivot (shoulder height) → yaw/pitch from the mouse (Pointer Lock) → spring arm with collision (sphere cast) → camera.
+- Pivot (shoulder height) → yaw/pitch from the mouse (Pointer Lock) → spring arm with collision (**5 rays** around the arm, sized to the near plane) → camera. Runs **once per rendered frame**, not per simulation step, so mouse look stays responsive.
+- **Context blends:** running widens the view (FOV and arm); a ceiling overhead switches to a lower, wider interior profile; designer `CAM_` volumes override it (Stage 3). The traveller fades when the camera is pressed within ~1.3 m.
 - **Modes**, blended over 0.3–0.5 s: Explore, Inspect (object close-up, background dimmed), Dialogue (framed from a `CAM_` anchor), Combat (wider), Free-look (standing still).
-- Settings: sensitivity, invert Y, FOV, camera shake on/off, auto-recentre on/off.
+- Settings: sensitivity, invert Y, FOV, camera shake on/off. *(Auto-recentre removed: with camera-relative movement it made the traveller circle. See §23.)*
 
 ---
 
@@ -613,9 +614,9 @@ each animation frame:
 |---|---|
 | Input | Raw keyboard and mouse events are collected between frames and turned into **actions** (`move`, `run`, `interact`…). Mouse movement accumulates while pointer lock is active. Input is ignored when a UI panel has focus |
 | Intent | The controller turns actions into desired velocity, relative to the camera's yaw: acceleration and deceleration curves, walk by default, run on hold |
-| Collision | Capsule sweep against the collision structure, with **substeps** when movement per step exceeds the capsule radius. Push-out along contact normals; **step-up probe** (up to ~0.3 m); **slope limit** (~35°) from the contact normal; **ground snap** probe downward |
+| Collision | *(Revised after the Stage 2 test; see TECH_TEST_RESULTS.md.)* **Floating capsule:** the collision capsule starts `stepHeight` (0.35 m) above the feet, so steps and uneven ground never touch it. A **5-ray downward footprint** places the feet on the ground. Horizontal movement is **sub-stepped** (≤ radius × 0.5 per sub-step) with push-out along horizontal contact normals; ceilings push down. **Slope limit** (38°) comes from the ground-ray normal: steeper ground undoes the horizontal move. **Ground snap** reaches 0.45 m down while grounded. |
 | Commit | Final position written to the traveller's transform; facing turns toward movement direction; speed and grounded state passed to animation; **noise level** published for the lake-dwellers |
-| Camera | Yaw and pitch from accumulated mouse delta (pitch clamped) → pivot at shoulder height → spring arm toward the desired distance → **sphere cast** from pivot to the camera position; the arm shortens instantly on a hit and eases back out smoothly. The mode blend (explore / inspect / dialogue / combat) is applied last |
+| Camera | *(Runs per rendered frame, after the step loop; revised in Stage 2.)* Yaw and pitch from accumulated mouse delta (pitch clamped) → pivot at shoulder height → spring arm toward the desired distance → **5 rays** from pivot toward the camera; the arm shortens instantly on a hit and eases back out smoothly. Context and mode blends (run / interior / explore / inspect / dialogue / combat) are applied last |
 | Interaction | At ~15 Hz: candidates = registry entries within ~3 m whose `when` condition holds → score by angle to camera forward and distance → line-of-sight ray → **hysteresis** (a new target must beat the current one by a margin) so the prompt doesn't flicker between two close objects → the prompt is published to the UI **only when the focused target changes** |
 
 ### 22.3 Animation and updates without per-frame React renders
@@ -721,3 +722,47 @@ All of this is dev-only and stripped from release builds.
 | Narrative truth and persistence | Facts store (+ save) |
 | UI | React, reading `GameApi` stores and sending commands |
 | Bridge | `GameApi` (`ui/api.ts`): the only crossing point |
+
+---
+
+## 23. Changes from the Stage 2 test (v0.2 → v0.3)
+
+Everything else in v0.2 stands as approved. The evidence for each item is in `TECH_TEST_RESULTS.md`.
+
+### 23.1 Changed design
+
+| # | Area | v0.2 said | Now | Why |
+|---|---|---|---|---|
+| 1 | Collision | Octree or BVH **[INVESTIGATE]** | **Octree, decided** (D-43), via a subclass that pads the max bounds | A three.js bug: rays missed surfaces on the Octree's max bounds |
+| 2 | Controller | Capsule push-out + step-up probe | **Floating capsule** + 5 ground rays (D-44) | The step-up retry failed on step faces; the floating capsule passed every test |
+| 3 | Movement | Turn toward movement | **Move along facing**, with turn slowdown and momentum | Feel pass: movement felt weightless |
+| 4 | Camera collision | Sphere cast | **5 rays** sized to the near plane | The Octree has no sphere cast; 5 rays cover the near plane |
+| 5 | Camera timing | In the per-step table | **Per rendered frame** | Mouse look must not wait for simulation steps |
+| 6 | Camera behaviour | Modes only; auto-recentre option | **Plus** run widening, a ceiling-triggered interior profile and close-camera fade; **auto-recentre removed** | Feel pass |
+| 7 | Character | GLB character with mixer | **`Figure` interface**: a GLB character (CC0 stand-in) or the greybox mannequin fallback. Lean lives in `PlayerSystem`, so every figure gets it | Asset failures must not leave the player invisible (§22.6) |
+| 8 | Toolchain | Blender as level editor (GUI) | **Plus headless Blender scripts** in `tools/` (Python) for asset processing; the first is `trim_character.py` | Repeatable asset steps without manual export |
+
+### 23.2 Additions not in v0.2
+
+- **Dev tools** in `src/dev/` (lil-gui tuning, perf overlay as plain DOM), loaded by dynamic import only in dev builds; verified absent from the production bundle.
+- The **loop records CPU ms per frame**, and a **dev-only `window.__aethra` handle** is used for automated browser checks.
+- `Zone` now carries its **collision world, spawn, spawn facing and fog**.
+
+### 23.3 Specified in v0.2 but not built yet (Stage 3 and later)
+
+| Item | v0.2 section | Planned stage |
+|---|---|---|
+| GLB zone loading + `COL_`/`INT_`/… name and metadata validation | §4.4 | 3 (D-46) |
+| Asset cache with refcounts (`assets.ts`, `zones.ts`) | §22.1 | 3 (only one runtime asset so far) |
+| Merging static meshes per material | §17 | 3 (D-47) |
+| `CAM_` camera volumes | §8.3 | 3 (D-47) |
+| Heap-snapshot leak check | §22.1 | 3 (D-47) |
+| Rebindable action map (input is raw keys today) | §8.2 | 3 |
+| Facts store, conditions, events, saves (versioned), interaction | §6, §7, §13 | 3–4 |
+| Quality tiers, KTX2/meshopt | §3, §16 | when real art arrives |
+
+### 23.4 Known limits found in the test
+
+- Obstacles under 0.35 m are always stepped over; low blockers must be taller, or invisible `COL_` walls.
+- Rooms around 4 m across crowd the third-person camera; interiors meant for exploring should be **≥ 5–6 m** (level-design rule).
+- Production JS is 811 kB raw / 215 kB gzip, mostly three.js. Acceptable; code-split if menus grow.
