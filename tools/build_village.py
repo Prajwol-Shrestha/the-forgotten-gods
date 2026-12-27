@@ -50,7 +50,7 @@ def height(x, z):
     return h + (-1.2 - h) * smooth((lr - math.hypot(x - lx, z - lz)) / 5)  # basin under the ice, 5 m shore
 
 
-def terrain(step=2.5, half=72.5):
+def terrain(step=1.25, half=72.5):
     n = int(2 * half / step) + 1
     coords = [-half + i * step for i in range(n)]
     verts = [(x, -z, height(x, z)) for z in coords for x in coords]  # Blender axes: (x, -z, y)
@@ -325,7 +325,7 @@ def forest():
             rad = (2.3 - 1.7 * f) * r.uniform(0.9, 1.1)
             h = 2.4 - 0.9 * f
             mat_ = Matrix.Translation((r.uniform(-0.1, 0.1), r.uniform(-0.1, 0.1), 0.2 + f * 4.6 + h / 2 - 3.25)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z")
-            bmesh.ops.create_cone(bm, cap_ends=True, segments=9, radius1=rad, radius2=rad * 0.12, depth=h, matrix=mat_)
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=rad, radius2=rad * 0.12, depth=h, matrix=mat_)
         for vert in bm.verts:  # ragged silhouette
             vert.co.x += r.uniform(-0.12, 0.12)
             vert.co.y += r.uniform(-0.12, 0.12)
@@ -444,6 +444,7 @@ trees = forest()
 interactables()
 spawns()
 os.makedirs("asset-src/levels", exist_ok=True)
+smooth_shading()  # before saving: the lightmap bake re-exports from the .blend
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/village.blend"), compress=True)
 out = os.path.join(out_dir, "village.glb")
 export(out)

@@ -119,7 +119,21 @@ def empty(name, x, y, z, **props):
 
 
 
+SHARP_ANGLE = math.radians(50)
+
+
+def smooth_shading():
+    """Asset standard (D-54 B3): smooth normals, edges sharper than 50 degrees stay hard.
+    Removes the faceted low-poly look from terrain, logs, rocks and crowns; box corners stay crisp."""
+    for me in bpy.data.meshes:
+        if not me.polygons:
+            continue
+        me.shade_smooth()
+        me.set_sharp_from_angle(angle=SHARP_ANGLE)
+
+
 def export(path):
+    smooth_shading()
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format="GLB",

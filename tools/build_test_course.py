@@ -135,6 +135,7 @@ if broken_path:
 else:
     build_course()
     os.makedirs("asset-src/levels", exist_ok=True)
+    smooth_shading()  # before saving: the lightmap bake re-exports from the .blend
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/test_course.blend"), compress=True)
     out = os.path.join(out_dir, "test_course.glb")
     export(out)

@@ -140,6 +140,7 @@ def interactables():
 build()
 interactables()
 os.makedirs("asset-src/levels", exist_ok=True)
+smooth_shading()  # before saving: the lightmap bake re-exports from the .blend
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("asset-src/levels/sanctuary.blend"), compress=True)
 out = os.path.join(out_dir, "sanctuary.glb")
 export(out)
