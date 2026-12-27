@@ -104,8 +104,9 @@ export function zoneBuilder(
         const position = (o as Mesh).isMesh ? new Box3().setFromObject(o).getCenter(new Vector3()) : o.getWorldPosition(new Vector3())
         interactables.push({ id: name.slice(4), position })
       } else if (name.startsWith('TRIG_') && (o as Mesh).isMesh) {
-        const { zone, spawn } = o.userData as { zone?: unknown; spawn?: unknown }
-        triggers.push({ id: name.slice(5), box: new Box3().setFromObject(o), zone: zone === undefined ? undefined : String(zone), spawn: spawn === undefined ? undefined : String(spawn) })
+        const { zone, spawn, ambience } = o.userData as { zone?: unknown; spawn?: unknown; ambience?: unknown }
+        const str = (v: unknown) => (v === undefined ? undefined : String(v))
+        triggers.push({ id: name.slice(5), box: new Box3().setFromObject(o), zone: str(zone), spawn: str(spawn), ambience: str(ambience) })
         o.removeFromParent()
       } else if ((o as Mesh).isMesh) {
         o.castShadow = true

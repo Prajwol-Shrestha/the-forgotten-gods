@@ -1,4 +1,4 @@
-import { Object3D, Ray, Vector3 } from 'three'
+import { Object3D, Ray, Vector3, Raycaster } from 'three'
 
 export interface RayHit {
   distance: number
@@ -10,6 +10,7 @@ import { Capsule } from 'three/examples/jsm/math/Capsule.js'
 
 /** Layer that marks meshes as collision geometry (COL_* objects). */
 export const COLLISION_LAYER = 1
+const DOWN = new Vector3(0, -1, 0)
 
 export interface Contact {
   normal: Vector3
@@ -37,9 +38,26 @@ export class CollisionWorld {
   private readonly octree = new PaddedOctree()
   private readonly ray = new Ray()
 
-  constructor(root: Object3D) {
+  private readonly picker = new Raycaster()
+
+  constructor(private readonly root: Object3D) {
     this.octree.layers.set(COLLISION_LAYER)
     this.octree.fromGraphNode(root)
+    this.picker.layers.set(COLLISION_LAYER)
+  }
+
+  /**
+   * Walking surface (COL_ `surface` property) straight below `origin`, for footsteps.
+   * Slower than the octree (per-mesh raycast); call a few times a second, not per step.
+   */
+  surfaceAt(origin: Vector3, maxDown = 1.5): string | null {
+    this.picker.set(origin, DOWN)
+    this.picker.far = maxDown
+    for (const hit of this.picker.intersectObject(this.root, true)) {
+      const s = hit.object.userData.surface
+      if (typeof s === 'string') return s
+    }
+    return null
   }
 
   /** Deepest-resolution push-out for a capsule, or null if it is free. */

@@ -6,6 +6,7 @@ import type { Game, System, Zone } from '../game/runtime'
 import type { Session } from '../game/session'
 import type { AssetCache } from '../engine/assets'
 import { leakCheck } from './leakCheck'
+import { audioTuning, type AudioEngine } from '../engine/audio'
 import { zones, type ZoneId } from '../content/zones'
 
 /**
@@ -83,6 +84,13 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
         rig.yaw = s.facing
       } }, name)
     }
+  }
+  const audio = (window as unknown as { __aethra?: { audio?: AudioEngine } }).__aethra?.audio
+  if (audio) {
+    const af = gui.addFolder('Audio')
+    const vols = { ...audioTuning.volumes }
+    for (const bus of ['master', 'ambience', 'sfx'] as const) af.add(vols, bus, 0, 1, 0.01).onChange((v: number) => audio.setVolume(bus, v))
+    af.close()
   }
   const zf = gui.addFolder('Zones')
   for (const id of Object.keys(zones) as ZoneId[]) zf.add({ [id]: () => session.enter(id) }, id)

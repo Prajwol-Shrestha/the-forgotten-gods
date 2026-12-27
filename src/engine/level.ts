@@ -1,3 +1,4 @@
+import { AMBIENCES } from './audio'
 /**
  * Level validation (architecture §4.4). Pure: runs on the glTF JSON node list
  * (original Blender names + custom-property extras), so the browser (from
@@ -127,6 +128,10 @@ export function validateLevel(zone: string, nodes: LevelNode[], content: LevelCo
   for (const t of byPrefix('TRIG')) {
     if (!t.node.isMesh && !Array.isArray(t.node.extras.size)) issue('error', `TRIG_${t.id}`, 'metadata', 'a box mesh, or size = [x, y, z]', 'empty without size')
     const spawn = t.node.extras.spawn
+    const amb = t.node.extras.ambience
+    if (amb !== undefined && !(AMBIENCES as readonly unknown[]).includes(amb)) {
+      issue('error', `TRIG_${t.id}`, 'metadata', `ambience = ${AMBIENCES.join('|')}`, JSON.stringify(amb), closest(String(amb), AMBIENCES))
+    }
     const target = t.node.extras.zone
     if (target !== undefined && content.zones && !content.zones.includes(String(target))) {
       issue('error', `TRIG_${t.id}`, 'metadata', `zone = ${content.zones.join('|')}`, JSON.stringify(target), closest(String(target), [...content.zones]))

@@ -195,6 +195,7 @@ def features():
         box(f"icehut{i}", "timber", 2.4, 2.2, 2.4, hx, ICE_Y + 1.1, hz, ry=th)
         box(f"icehut{i}_roof", "roof", 2.9, 0.2, 2.9, hx, ICE_Y + 2.3, hz, ry=th)
         part(f"icehut{i}_door", "dark", 0.8, 1.7, 0.06, hx, hz, th, 0, ICE_Y + 0.85, 1.23, collide=False)
+    volume("TRIG_lake_shore", 50, 8, 50, 40, 0, -40, ambience="lake")  # ambience zone over the shore and ice
     bx, bz = 44, -38
     cylinder("broken_ice_water", "water", 3.5, 0.02, bx, ICE_Y + 0.01, bz, segments=20, collide=False)
     for i in range(9):

@@ -41,6 +41,8 @@ export interface Trigger {
   box: Box3
   zone?: string
   spawn?: string
+  /** Ambience bed while inside (audio). */
+  ambience?: string
 }
 
 export interface CameraVolume {

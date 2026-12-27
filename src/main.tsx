@@ -4,6 +4,8 @@ import { CameraRig } from './game/camera'
 import { InteractionSystem } from './game/interaction'
 import { LanternSystem } from './game/lantern'
 import { SunSystem } from './game/sun'
+import { AudioSystem } from './game/audioSystem'
+import { AudioEngine } from './engine/audio'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
@@ -30,6 +32,10 @@ game.addSystem(interaction)
 const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
 game.addSystem(lantern)
 game.addSystem(new SunSystem(() => player.visual.position))
+// Audio starts on the first click (browsers need a user gesture); resume() is idempotent.
+const audio = new AudioEngine()
+window.addEventListener('pointerdown', () => audio.resume(), { signal: game.signal })
+game.addSystem(new AudioSystem(audio, player))
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -38,7 +44,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
