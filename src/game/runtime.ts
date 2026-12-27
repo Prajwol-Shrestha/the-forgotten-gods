@@ -29,6 +29,8 @@ export interface HudState {
   dialogue: DialogueView | null
   /** Latest NPC bark subtitle. */
   bark: { text: string; id: number } | null
+  /** Resonance strain 0..100, rounded (render/UI effects only). */
+  strain: number
 }
 
 /** An INT_ anchor bound to content (architecture §7). */
@@ -114,7 +116,7 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null, strain: 0 })
   private uiPanel: Panel | null = null
   private noticeId = 0
   readonly hud: Store<HudState> = this.hudStore
@@ -231,6 +233,11 @@ export class Game implements GameApi {
 
   setDialogue(dialogue: DialogueView | null): void {
     this.hudStore.set({ dialogue })
+  }
+
+  setStrain(strain: number): void {
+    const s = Math.round(strain)
+    if (s !== this.hud.getSnapshot().strain) this.hudStore.set({ strain: s })
   }
 
   bark(text: string): void {

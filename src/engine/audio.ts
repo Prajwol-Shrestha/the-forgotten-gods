@@ -24,6 +24,7 @@ export const FOOTSTEPS: Record<Surface, { freq: number; q: number; decay: number
 
 export class AudioEngine {
   private ctx: AudioContext | null = null
+  private muffleFilter: BiquadFilterNode | null = null
   private master!: GainNode
   readonly buses = {} as Record<'ambience' | 'sfx' | 'music', GainNode>
   private noise!: AudioBuffer
@@ -46,6 +47,12 @@ export class AudioEngine {
     audioTuning.volumes[bus] = value
     if (!this.ctx) return
     ;(bus === 'master' ? this.master : this.buses[bus]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05)
+  }
+
+  /** 0 = clear, 1 = heavily muffled (strain, render-only). */
+  setMuffle(amount: number): void {
+    if (!this.ctx || !this.muffleFilter) return
+    this.muffleFilter.frequency.setTargetAtTime(20000 * Math.pow(0.03, Math.min(1, Math.max(0, amount))), this.ctx.currentTime, 0.1)
   }
 
   /** Crossfades to an ambience bed. */
@@ -109,7 +116,10 @@ export class AudioEngine {
     const v = audioTuning.volumes
     this.master = ctx.createGain()
     this.master.gain.value = v.master
-    this.master.connect(ctx.destination)
+    this.muffleFilter = ctx.createBiquadFilter()
+    this.muffleFilter.type = 'lowpass'
+    this.muffleFilter.frequency.value = 20000
+    this.master.connect(this.muffleFilter).connect(ctx.destination)
     for (const bus of ['ambience', 'sfx', 'music'] as const) {
       const g = ctx.createGain()
       g.gain.value = v[bus]

@@ -9,7 +9,7 @@ import { Dialogue, type Talk } from './Dialogue'
 
 export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark } = useStore(game.hud)
+  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark, strain } = useStore(game.hud)
   const [shownBark, setShownBark] = useState<string | null>(null)
   const [shownNotice, setShownNotice] = useState<string | null>(null)
 
@@ -53,7 +53,7 @@ export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<
               {mode === 'start' ? 'Movement & camera test — click to begin' : 'Paused — click to resume'}
             </span>
             <span style={{ opacity: 0.6, fontSize: 13 }}>
-              WASD move · Shift run · Mouse look · E interact · F lantern · J journal · B board · C close view · Esc pause · ` dev panel
+              WASD move · Shift run · Mouse look · E interact · F lantern · Q (hold) echo · J journal · B board · Esc pause · ` dev panel
             </span>
           </button>
           {mode === 'paused' && <SaveMenu saves={saves} />}
@@ -83,6 +83,9 @@ export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<
           </article>
           <span style={hint}>E to close</span>
         </div>
+      )}
+      {strain > 50 && (
+        <div aria-hidden style={{ ...vignette, opacity: Math.min(1, (strain - 50) / 40), background: 'radial-gradient(ellipse at center, transparent 30%, rgba(30,40,60,0.85) 100%)' }} />
       )}
       {mode === 'dialogue' && dialogue && <Dialogue view={dialogue} talk={talk} />}
       {mode === 'explore' && shownBark && !panel && (

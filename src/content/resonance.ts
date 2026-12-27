@@ -21,7 +21,7 @@ export const echoSites: Record<string, EchoSite> = {
   shore: {
     zone: 'village',
     at: [40.5, -0.5, -34],
-    radius: 5,
+    radius: 7.5,
     clue: 'echo_procession',
     // Six walkers in a line toward the mound, the leaders already on the broken ice.
     figures: [[1.6, -1.6, 2.4], [0.8, -0.6, 2.4], [0, 0.4, 2.4], [-0.8, 1.4, 2.4], [-1.6, 2.4, 2.4], [-2.4, 3.4, 2.4]],

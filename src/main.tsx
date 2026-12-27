@@ -8,6 +8,7 @@ import { AudioSystem } from './game/audioSystem'
 import { AudioEngine } from './engine/audio'
 import { NotebookSystem, watchDiscoveries } from './game/investigation'
 import { NpcSystem } from './game/dialogue'
+import { EchoSystem } from './game/echo'
 import { NAME_MARKERS, type NameMarker } from './content/investigation'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
@@ -46,6 +47,22 @@ lantern.onReveal = (layer) => {
 game.addSystem(new NotebookSystem(game, game.input, player))
 watchDiscoveries(session.events, (text) => game.notify(text))
 game.addSystem(new SunSystem(() => player.visual.position))
+// Echo: strain effects are render-only (canvas filter, vignette, muffled audio), scaled by the distortion setting.
+const accessibility = { distortion: 1 }
+const echo = new EchoSystem(game, game.input, player, session.facts, (s) => {
+  const k = Math.max(0, (s - 50) / 50) * accessibility.distortion
+  game.renderer.domElement.style.filter = k > 0 ? `saturate(${1 - 0.7 * k}) blur(${(k * 1.2).toFixed(2)}px)` : ''
+  audio.setMuffle(k * 0.8)
+  game.setStrain(s * accessibility.distortion)
+})
+game.addSystem(echo)
+// The relic grants Echo the first time it is inspected (cause left open, L-51).
+session.events.on('fact:changed', ({ key, value }) => {
+  if (key === 'clue.relic' && value === true && !session.facts.get('echo.granted')) {
+    session.facts.set('echo.granted', true, 'relic')
+    game.notify('The relic answers your touch. Hold Q to listen for echoes.')
+  }
+})
 // Audio starts on the first click (browsers need a user gesture); resume() is idempotent.
 const audio = new AudioEngine()
 window.addEventListener('pointerdown', () => audio.resume(), { signal: game.signal })

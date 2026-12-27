@@ -24,6 +24,18 @@ export class Input {
       opts,
     )
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), opts)
+    // Mouse buttons bind like keys ("Mouse0" left, "Mouse2" right), only while playing.
+    document.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!this.pointerLocked) return
+        this.pressed.add(`Mouse${e.button}`)
+        this.keys.add(`Mouse${e.button}`)
+      },
+      opts,
+    )
+    document.addEventListener('mouseup', (e) => this.keys.delete(`Mouse${e.button}`), opts)
+    document.addEventListener('contextmenu', (e) => this.pointerLocked && e.preventDefault(), opts)
     window.addEventListener('blur', () => this.keys.clear(), opts)
     document.addEventListener(
       'mousemove',
