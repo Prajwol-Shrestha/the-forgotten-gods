@@ -1,0 +1,16 @@
+# Texture credits
+
+All from Poly Haven (https://polyhaven.com), licence **CC0 1.0** (public domain,
+https://creativecommons.org/publicdomain/zero/1.0/). No attribution required; credited as a courtesy.
+Downloaded 2026-12-27 at 1k resolution, JPG: `color` (diffuse), `normal` (OpenGL), `rough`.
+
+| Folder | Asset | Authors | Used for |
+|---|---|---|---|
+| snow_02 | Snow 02 | Rob Tuytel | ground, snow, roof snow, road (tinted) |
+| rock_face | Rock Face | Greg Zaal, Dario Barresi | stone, boulders, markers, sanctuary floor |
+| castle_wall_slates | Castle Wall Slates | Rob Tuytel | sanctuary walls/ceiling, pillars |
+| weathered_planks | Weathered Planks | Dario Barresi, Dimitrios Savva | floors, doors, wood props |
+| pine_bark | Pine Bark | Dimitrios Savva | tree trunks, log walls |
+| roof_slates_02 | Roof Slates 02 | Rob Tuytel | roofs |
+
+Total ≈ 11.5 MB. Applied by material name with triplanar mapping in `src/game/surfaces.ts`.

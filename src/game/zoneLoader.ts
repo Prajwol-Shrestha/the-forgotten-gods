@@ -24,6 +24,7 @@ import type { AssetCache } from '../engine/assets'
 import { CollisionWorld, markCollision } from '../engine/collision'
 import { formatIssue, nodesFromGltf, PREFIXES, validateLevel, type LevelIssue } from '../engine/level'
 import { SUN } from './sun'
+import { surfaceMaterial } from './surfaces'
 import type { CameraVolume, InteractableAnchor, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
 
 /**
@@ -120,6 +121,20 @@ export function zoneBuilder(
       }
     }
     await applyLightmaps(lightmapped, disposer)
+    // Realistic surfaces by material name (surfaces.ts), shared per source material so merging still groups them.
+    const surfaced = new Map<Material, Material | null>()
+    gltf.scene.traverse((o) => {
+      const mesh = o as Mesh
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return
+      const src = mesh.material
+      if (!surfaced.has(src)) {
+        const rep = (src as MeshStandardMaterial).isMeshStandardMaterial ? surfaceMaterial(src as MeshStandardMaterial) : null
+        if (rep) disposer.track(rep)
+        surfaced.set(src, rep)
+      }
+      const rep = surfaced.get(src)
+      if (rep) mesh.material = rep
+    })
     root.add(gltf.scene)
     root.add(mergeStatic(gltf.scene, disposer))
     markCollision(collisionRoot)

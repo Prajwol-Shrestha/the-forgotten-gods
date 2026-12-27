@@ -19,9 +19,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from greybox import *  # noqa: E402,F403
 
 PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
-               marker=0x8E8A82, parchment=0xD8CCB0, carving=0x2A2622, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
+               marker=0x8E8A82, parchment=0xD8CCB0, carving=0x2A2622, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B,
+               logwall=0x6E5844, rock=0x8A867E)
 SURFACE.update(carving="stone", parchment="wood", snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
-               marker="stone", bark="wood", pine="wood", road="stone", dark="stone")
+               marker="stone", bark="wood", pine="wood", road="stone", dark="stone",
+               logwall="wood", rock="stone")
 
 # --- terrain -----------------------------------------------------------------
 MOUND = (-30.0, -40.0, 15.0, 6.0)   # x, z, radius, height (max slope ~32°, walkable)
@@ -42,6 +44,8 @@ def height(x, z):
     d = math.hypot(x - mx, z - mz)
     if d < mr:
         h += mh * 0.5 * (1 + math.cos(math.pi * d / mr))
+    # Forest-floor undulation, kept off the village (floors and spawns sit at y = 0).
+    h += (0.35 * math.sin(x * 0.53 + 1.3) * math.cos(z * 0.47) + 0.2 * math.sin(x * 1.1 - z * 0.9)) * smooth((r - 34) / 6)
     lx, lz, lr = LAKE
     return h + (-1.2 - h) * smooth((lr - math.hypot(x - lx, z - lz)) / 5)  # basin under the ice, 5 m shore
 
@@ -73,6 +77,46 @@ def part(name, m, w, h, d, x, z, th, lx, y, lz, rx=0.0, collide=True):
     return box(name, m, w, h, d, wx, y, wz, rx=rx, ry=th, collide=collide)
 
 
+LOG_R = 0.17
+_log_meshes = {}
+
+
+def log_courses(hid, x, z, w, d, th, enterable):
+    """Visual stacked logs on the outer wall faces, crossing at the corners, over a stone foundation."""
+    def log(name, length, lx, y, lz, along_x):
+        key = round(length, 2)
+        if key not in _log_meshes:
+            _log_meshes[key] = cone_mesh(LOG_R, LOG_R, length, segments=8)
+        me = _log_meshes[key]
+        wx, wz = local(x, z, th, lx, lz)
+        o = bpy.data.objects.new(name, me)
+        if not me.materials:
+            me.materials.append(mat("logwall", PALETTE["logwall"]))
+        col.objects.link(o)
+        place(o, wx, y, wz, rx=0.0 if along_x else math.pi / 2, rz=math.pi / 2 if along_x else 0.0, ry=th)
+
+    k = 0
+    y = 0.78
+    while y < WALL_H - 0.12:
+        # Long walls run along local x (front at +z, back at -z); short walls along local z.
+        log(f"{hid}_log{k}_b", w + 0.6, 0, y, -d / 2 - 0.06, True)
+        if enterable and y < DOOR_H + 0.1:
+            seg = (w - DOOR_W) / 2 + 0.3
+            for sx in (-1, 1):
+                log(f"{hid}_log{k}_f{sx}", seg, sx * (DOOR_W / 2 + seg / 2 - 0.15), y, d / 2 + 0.06, True)
+        else:
+            log(f"{hid}_log{k}_f", w + 0.6, 0, y, d / 2 + 0.06, True)
+        for sx in (-1, 1):
+            log(f"{hid}_log{k}_s{sx}", d + 0.6, sx * (w / 2 + 0.06), y + LOG_R, 0, False)  # offset half a log: notched corners
+        y += 2 * LOG_R + 0.02
+        k += 1
+    # Stone foundation course.
+    seg = (w - DOOR_W) / 2 + 0.15
+    fronts = [("fw", seg, 0.5, -(DOOR_W + seg) / 2, d / 2), ("fe", seg, 0.5, (DOOR_W + seg) / 2, d / 2)] if enterable else [("f", w + 0.3, 0.5, 0, d / 2)]
+    for nm, pw, pd, lx, lz in [("b", w + 0.3, 0.5, 0, -d / 2), ("w", 0.5, d + 0.3, -w / 2, 0), ("e", 0.5, d + 0.3, w / 2, 0)] + fronts:
+        part(f"{hid}_found_{nm}", "stone", pw, 0.6, pd, x, z, th, lx, 0.3, lz, collide=False)
+
+
 def gable_mesh(depth, rise, t):
     """Triangular gable in the local ZY plane (base along z), extruded t along x; Blender axes."""
     pts = [(-depth / 2, 0), (depth / 2, 0), (0, rise)]
@@ -87,21 +131,21 @@ def house(hid, x, z, w, d, th, enterable, props=(), chimney=False):
     """Walls, floor, gable roof. Door in the middle of the local +z wall. Returns ground y."""
     y0 = 0.0
     part(f"{hid}_floor", "timber", w, 0.3, d, x, z, th, 0, y0, 0)  # top 0.15: steppable
-    part(f"{hid}_wall_back", "wall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, -d / 2 + T / 2)
+    part(f"{hid}_wall_back", "logwall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, -d / 2 + T / 2)
     for side, sx in (("w", -1), ("e", 1)):
-        part(f"{hid}_wall_{side}", "wall", T, WALL_H, d, x, z, th, sx * (w / 2 - T / 2), WALL_H / 2, 0)
+        part(f"{hid}_wall_{side}", "logwall", T, WALL_H, d, x, z, th, sx * (w / 2 - T / 2), WALL_H / 2, 0)
         gx, gz = local(x, z, th, sx * (w / 2 - T / 2), 0)
-        solid(f"{hid}_gable_{side}", gable_mesh(d, d / 2 * math.tan(PITCH), T), "wall", gx, WALL_H, gz, ry=th)
+        solid(f"{hid}_gable_{side}", gable_mesh(d, d / 2 * math.tan(PITCH), T), "logwall", gx, WALL_H, gz, ry=th)
     front = d / 2 - T / 2
     if enterable:
         seg = (w - DOOR_W) / 2
         for side, sx in (("w", -1), ("e", 1)):
-            part(f"{hid}_wall_front_{side}", "wall", seg, WALL_H, T, x, z, th, sx * (DOOR_W + seg) / 2, WALL_H / 2, front)
-        part(f"{hid}_lintel", "wall", DOOR_W, WALL_H - DOOR_H, T, x, z, th, 0, (WALL_H + DOOR_H) / 2, front)
+            part(f"{hid}_wall_front_{side}", "logwall", seg, WALL_H, T, x, z, th, sx * (DOOR_W + seg) / 2, WALL_H / 2, front)
+        part(f"{hid}_lintel", "logwall", DOOR_W, WALL_H - DOOR_H, T, x, z, th, 0, (WALL_H + DOOR_H) / 2, front)
         iw, idp = (d - 2 * T, w - 2 * T) if abs(math.sin(th)) > 0.5 else (w - 2 * T, d - 2 * T)
         volume(f"CAM_{hid}", iw, WALL_H, idp, x, WALL_H / 2, z, profile="interior")
     else:
-        part(f"{hid}_wall_front", "wall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, front)
+        part(f"{hid}_wall_front", "logwall", w, WALL_H, T, x, z, th, 0, WALL_H / 2, front)
         part(f"{hid}_door", "timber", DOOR_W, DOOR_H, 0.08, x, z, th, 0, DOOR_H / 2, d / 2 + 0.04, collide=False)
     rise = d / 2 * math.tan(PITCH)
     reach = d / 2 + 0.5
@@ -109,6 +153,11 @@ def house(hid, x, z, w, d, th, enterable, props=(), chimney=False):
         sc = reach / 2
         part(f"{hid}_roof_{side}", "roof", w + 0.8, 0.2, reach / math.cos(PITCH), x, z, th,
              0, WALL_H + rise - sc * math.tan(PITCH) + 0.1, sgn * sc, rx=sgn * PITCH)
+    log_courses(hid, x, z, w, d, th, enterable)
+    for side, sgn in (("s", 1), ("n", -1)):  # snow lying on the roof
+        sc = reach / 2
+        part(f"{hid}_roofsnow_{side}", "snow", w + 0.6, 0.1, reach / math.cos(PITCH) - 0.15, x, z, th,
+             0, WALL_H + rise - sc * math.tan(PITCH) + 0.24, sgn * sc, rx=sgn * PITCH, collide=False)
     if chimney:
         part(f"{hid}_chimney", "stone", 1.0, 5.0, 1.0, x, z, th, w / 2 - 1.5, WALL_H + 2.0, -d / 4, collide=False)
     for i, (m, pw, ph, pd, lx, lz) in enumerate(props):
@@ -218,16 +267,80 @@ def near_segment(px, pz, ax, az, bx, bz):
     return math.hypot(px - ax - t * dx, pz - az - t * dz)
 
 
-def forest():
-    trunk_me = cone_mesh(0.28, 0.22, 4.0, segments=6)
-    trunk_me.materials.append(mat("bark", PALETTE["bark"]))
-    crown_me = cone_mesh(2.0, 0.0, 6.5, segments=8)
-    crown_me.materials.append(mat("pine", PALETTE["pine"]))
+def rocks(rng):
+    """Boulders: displaced icospheres, a few variants, scattered at the forest edge, shore and mound foot."""
+    variants = []
+    for s in range(4):
+        r = random.Random(100 + s)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        for vert in bm.verts:
+            n = vert.co.normalized()
+            vert.co += n * r.uniform(-0.18, 0.12)
+            vert.co.z *= 0.65  # flattened
+        me = bpy.data.meshes.new(f"rock{s}")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat("rock", PALETTE["rock"]))
+        variants.append(me)
+    lx, lz, lr = LAKE
+    mx, mz, mr, _ = MOUND
+    placed = 0
+    tries = 0
+    while placed < 70 and tries < 2000:
+        tries += 1
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(30, 60)
+        x, z = r * math.sin(a), r * math.cos(a)
+        if near_segment(x, z, -44, 44, -26, 26) < 6 or near_segment(x, z, -34, 4, -47, 2) < 3:
+            continue
+        if math.hypot(x - lx, z - lz) < lr - 1 or math.hypot(x - mx, z - mz) < mr - 2:
+            continue
+        s = rng.uniform(0.35, 1.3)
+        y = height(x, z) + 0.15 * s
+        name = f"rock{placed}"
+        o = bpy.data.objects.new(name, variants[placed % 4])
+        col.objects.link(o)
+        o.matrix_world = C @ (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rng.uniform(0, 6.28), 4, "Y") @ Matrix.Diagonal((s * rng.uniform(0.9, 1.4), s, s, 1))) @ C.inverted()
+        if s > 0.7 and r < BOUNDARY_R:
+            c = bpy.data.objects.new(f"COL_{name}", variants[placed % 4])
+            c["surface"] = "stone"
+            col.objects.link(c)
+            c.matrix_world = o.matrix_world.copy()
+        placed += 1
 
-    def obj(name, me, x, y, z, s):
+
+def forest():
+    trunk_me = cone_mesh(0.28, 0.16, 4.0, segments=7)
+    trunk_me.materials.append(mat("bark", PALETTE["bark"]))
+    pine = mat("pine", PALETTE["pine"])
+
+    def crown(seed):
+        """Layered pine crown: tiers of drooping, slightly jittered cones (one mesh)."""
+        r = random.Random(seed)
+        bm = bmesh.new()
+        tiers = r.randint(4, 5)
+        for k in range(tiers):
+            f = k / (tiers - 1)
+            rad = (2.3 - 1.7 * f) * r.uniform(0.9, 1.1)
+            h = 2.4 - 0.9 * f
+            mat_ = Matrix.Translation((r.uniform(-0.1, 0.1), r.uniform(-0.1, 0.1), 0.2 + f * 4.6 + h / 2 - 3.25)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z")
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=9, radius1=rad, radius2=rad * 0.12, depth=h, matrix=mat_)
+        for vert in bm.verts:  # ragged silhouette
+            vert.co.x += r.uniform(-0.12, 0.12)
+            vert.co.y += r.uniform(-0.12, 0.12)
+        me = bpy.data.meshes.new(f"crown{seed}")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(pine)
+        return me
+
+    crowns = [crown(s) for s in (11, 23, 37)]
+
+    def obj(name, me, x, y, z, s, yaw=0.0):
         o = bpy.data.objects.new(name, me)
         col.objects.link(o)
-        o.matrix_world = C @ (Matrix.Translation((x, y, z)) @ Matrix.Diagonal((s, s, s, 1))) @ C.inverted()
+        o.matrix_world = C @ (Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Diagonal((s, s, s, 1))) @ C.inverted()
         return o
 
     rng = random.Random(7)
@@ -250,11 +363,12 @@ def forest():
             s = rng.uniform(0.8, 1.25)
             y = height(x, z)
             obj(f"tree{n}_trunk", trunk_me, x, y + 2.0 * s, z, s)
-            obj(f"tree{n}_crown", crown_me, x, y + (4.0 + 1.5) * s, z, s)
+            obj(f"tree{n}_crown", crowns[n % 3], x, y + (4.0 + 1.5) * s, z, s, yaw=rng.uniform(0, 6.28))
             if r < BOUNDARY_R + 2:
                 c = obj(f"COL_tree{n}", trunk_me, x, y + 2.0 * s, z, s)
                 c["surface"] = "wood"
             n += 1
+    rocks(rng)
     # Invisible boundary ring.
     seg = 24
     for k in range(seg):
