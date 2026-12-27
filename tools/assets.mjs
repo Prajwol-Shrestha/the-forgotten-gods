@@ -11,7 +11,7 @@
  * KTX2 textures: not yet; no asset has textures. Add when real art arrives.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, meshopt } from '@gltf-transform/functions'
@@ -35,6 +35,8 @@ if (existsSync(BLENDER)) {
   console.log('blender: building zones + broken fixture')
   blender('tools/build_test_course.py', EXPORTS)
   blender('tools/build_village.py', EXPORTS)
+  console.log('blender: baking the widow house lightmap (Cycles, ~30 s)')
+  execFileSync(BLENDER, ['-b', 'asset-src/levels/village.blend', '--python', 'tools/bake_lightmap.py', '--', EXPORTS], { stdio: ['ignore', 'ignore', 'inherit'] })
   blender('tools/build_sanctuary.py', EXPORTS)
   blender('tools/build_test_course.py', '.', '--broken', 'src/engine/__fixtures__/broken_zone.glb')
 } else {
@@ -45,6 +47,10 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready])
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })
+
+// Baked lightmaps: copied as-is (PNG; KTX2 later with textures in general).
+mkdirSync('public/assets/lightmaps', { recursive: true })
+for (const f of readdirSync(`${EXPORTS}/lightmaps`)) copyFileSync(`${EXPORTS}/lightmaps/${f}`, `public/assets/lightmaps/${f}`)
 
 const kb = (path) => (statSync(path).size / 1024).toFixed(0)
 for (const a of ASSETS) {

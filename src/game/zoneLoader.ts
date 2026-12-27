@@ -12,6 +12,9 @@ import {
   MeshBasicMaterial,
   Object3D,
   SphereGeometry,
+  SRGBColorSpace,
+  Texture,
+  TextureLoader,
   Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -60,6 +63,7 @@ export function zoneBuilder(
     const triggers: Trigger[] = []
     const interactables: InteractableAnchor[] = []
     const rakeLayers: Mesh[] = []
+    const lightmapped = new Map<string, Mesh[]>()
     const markerGeo = new SphereGeometry(0.25, 12, 8)
     const markerMat = new MeshBasicMaterial({ color: 0xff2a2a })
     disposer.track(markerGeo)
@@ -111,8 +115,11 @@ export function zoneBuilder(
       } else if ((o as Mesh).isMesh) {
         o.castShadow = true
         o.receiveShadow = true
+        const lm = o.userData.LIGHTMAP
+        if (typeof lm === 'string') lightmapped.set(lm, [...(lightmapped.get(lm) ?? []), o as Mesh])
       }
     }
+    await applyLightmaps(lightmapped, disposer)
     root.add(gltf.scene)
     root.add(mergeStatic(gltf.scene, disposer))
     markCollision(collisionRoot)
@@ -186,4 +193,37 @@ function mergeStatic(scene: Object3D, disposer: { track(g: BufferGeometry): unkn
     for (const s of sources) s.removeFromParent()
   }
   return merged
+}
+
+/** Baked lighting strength on top of the live sky and sun (tools/bake_lightmap.py). */
+export const LIGHTMAP_INTENSITY = 1.0
+
+/**
+ * Applies baked lightmaps (assets/lightmaps/<name>.png) to meshes tagged LIGHTMAP=<name>,
+ * on UV channel 1, via per-material clones (so untagged meshes sharing a material are
+ * unaffected and merging keeps them apart). A missing file only logs a warning.
+ */
+async function applyLightmaps(groups: Map<string, Mesh[]>, disposer: { track<T extends { dispose(): void }>(t: T): T }): Promise<void> {
+  for (const [name, meshes] of groups) {
+    let texture: Texture
+    try {
+      texture = await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/lightmaps/${name}.png`)
+    } catch {
+      console.warn(`[zone] lightmap "${name}" could not be loaded; those meshes stay live-lit only`)
+      continue
+    }
+    Object.assign(texture, { flipY: false, colorSpace: SRGBColorSpace, channel: 1 })
+    disposer.track(texture)
+    const clones = new Map<Material, Material>()
+    for (const mesh of meshes) {
+      const source = mesh.material as MeshStandardMaterial
+      let clone = clones.get(source) as MeshStandardMaterial | undefined
+      if (!clone) {
+        clone = Object.assign(source.clone(), { lightMap: texture, lightMapIntensity: LIGHTMAP_INTENSITY })
+        disposer.track(clone)
+        clones.set(source, clone)
+      }
+      mesh.material = clone
+    }
+  }
 }
