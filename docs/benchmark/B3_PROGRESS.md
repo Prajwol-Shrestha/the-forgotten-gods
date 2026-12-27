@@ -14,9 +14,22 @@ B2 (the longhouse) is not started yet. B3's first item was the defect the B1 low
 
 **Cost (this M1, 1440×900, GPU p10):** 5.7–6.8 ms across the 5 shots, unchanged from B1 within noise. Triangles rose from about 191k to about 270k; draw calls are unchanged.
 
+## Done (2026-12-27, second pass)
+
+| Change | Where | Effect |
+|---|---|---|
+| **Photo-card firs** replace stacked cones: crossed branch cards from the CC0 Poly Haven `fir_tree_01` twig atlas, outer sprays, baked occlusion in vertex colour, authored canopy normals; alpha-tested, hidden until textures load | `build_village.py` `fir_mesh()`, `surfaces.ts` `FOLIAGE` | The forest reads as real needles. Four variants, about 10 m |
+| **Culled static merging**: merge buckets are per material *and* per 48 m cell | `zoneLoader.ts` `mergeCell()` | Frustum and shadow culling work again (drawn triangles fell from 569k to 234–405k per shot when the firs arrived) |
+| **Trodden paths painted into the terrain** (road, forest path, well square, cart ruts) as a vertex-colour mask on the snow; the 48 m road slab is gone | `build_village.py` `trodden()`, `surfaces.ts` `terrain` | No floating slabs. Reads clearly from above, subtly at eye level, as packed snow should |
+| Fix: Blender wrote a blank `COLOR_0` (export_all_vertex_colors defaults on), so vertex colours never reached the GPU, including the firs' occlusion | `greybox.py`, `bake_lightmap.py` | Regression test on every zone (`assets.test.ts`) |
+
+**Captures:** `b3/*-firs.jpg`, `b3/paths-top.jpg`, `b3/firstperson-*.jpg`.
+
+**Cost (M1 Air, 1440×900, whole frame incl. shadow and post passes):** 77–191 draw calls, 291k–455k triangles across the six shots. GPU time was **not** re-measured: the app window was hidden, so the browser throttled rendering (timings meaningless). Re-run `__bench.run()` with the window visible. The zone triangle guard was raised to a provisional 300k (D-54 e).
+
 ## Next in B3
 
-1. **Real conifers.** Stacked cones are the most "game-like" element left. Options: CC0 scanned or modelled pines, or a Blender-generated branch-card pine with an alpha bark/needle atlas. Either needs instancing and an impostor LOD.
-2. Terrain material blend (snow / trodden snow / exposed earth by slope and paths), replacing the flat road slabs.
+1. An impostor LOD for distant firs (the main triangle cost) and per-tree instancing.
+2. Slope-based exposed earth/rock on the terrain (the trodden mask covers paths only).
 3. Rock scans (CC0 photogrammetry) to replace the displaced icospheres.
 4. Props kit (fences, woodpiles, carts, drying racks), all per-region data (D-55).
