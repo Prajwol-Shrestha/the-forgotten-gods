@@ -69,7 +69,12 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 **Progress (branch `stage-4-environment`):**
 - [x] Village greybox (`LEVEL_VILLAGE.md`) and sanctuary greybox (`LEVEL_SANCTUARY.md`), layouts **[PROPOSAL]**; doors between zones (TRIG_ with zone/spawn), arrival point chosen before systems enter.
 - [x] Interaction v1: content registry (`src/content/interactables.ts`, placeholder text from GDD §17.3 only), INT_ binding cross-checked by CI, focus scoring (3 m, angle-weighted, line of sight, 15 Hz), prompt, inspect (camera orbits the object, vignette, caption), document reader. 22 interactables across both zones with stand-in props.
-- [ ] Focus highlight (needs real materials), notice points, use/pickup kinds; lantern; audio v1; lightmap test; following sun; art test; reference-machine performance check; greybox exploration playtest.
+- [x] Lantern (F): carried glow + raised spotlight; RAKE details (worn names on six burial markers) revealed by raking light.
+- [x] Sun shadow box follows the traveller (texel-snapped, ~2.9 cm/texel).
+- [x] Audio v1: buses, ambience zones (zone default / interior / TRIG_ ambience) with crossfades, footsteps by surface. All sounds synthesised placeholders.
+- [x] Lightmap bake test end to end on the widow's house (`tools/bake_lightmap.py`, ~15 s CPU bake, applied on UV channel 1).
+- [ ] **Needs you:** greybox exploration playtest; performance check on the reference machine (O-01 still open); art test (final-quality building + burial-ground patch; needs an art-direction decision).
+- [ ] Later polish: focus highlight (needs real materials), notice points, use/pickup kinds (Stage 5 with clues).
 
 **Gate:** both zones walkable; inspect, read and lantern work; testers enjoy exploring the greybox; the art test is approved; performance targets met on the reference machine (model pending confirmation).
 **Risks:** lightmap workflow complexity; zone-transition memory leaks.
