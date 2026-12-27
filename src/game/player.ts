@@ -17,6 +17,10 @@ export class PlayerSystem implements System {
   controller: CharacterController | null = null
   /** True while inspecting or reading: movement input is ignored. */
   frozen = false
+  /** Combat: no steering while an attack winds up or lands. */
+  attacking = false
+  private dodgeLeft = 0
+  private dodgeDir = { x: 0, z: -1 }
   /** Interpolated feet position used by camera and visuals. */
   readonly renderPosition = new Vector3()
   renderFacing = 0
@@ -76,15 +80,33 @@ export class PlayerSystem implements System {
     if (!c) return
     this.prev.copy(c.position)
     this.prevFacing = c.facing
-    const m = this.frozen ? { x: 0, y: 0 } : this.input.move()
+    const m = this.frozen || this.attacking ? { x: 0, y: 0 } : this.input.move()
     const yaw = this.cameraYaw()
     // Camera-relative: forward = -Z rotated by yaw.
     const sin = Math.sin(yaw)
     const cos = Math.cos(yaw)
     const x = m.x * cos - m.y * sin
     const z = -m.x * sin - m.y * cos
-    c.step({ x, z, run: !this.frozen && this.input.run }, dt)
+    if (this.dodgeLeft > 0) {
+      this.dodgeLeft -= dt
+      c.step({ ...this.dodgeDir, run: true }, dt)
+    } else c.step({ x, z, run: !this.frozen && this.input.run }, dt)
     this.stepSmoothing -= c.stepOffset
+  }
+
+  /** Dodge roll: a short burst in the held direction (or backwards if none). */
+  dodge(seconds: number): void {
+    const c = this.controller
+    if (!c) return
+    const m = this.input.move()
+    const yaw = this.cameraYaw()
+    const sin = Math.sin(yaw)
+    const cos = Math.cos(yaw)
+    const x = m.x * cos - m.y * sin
+    const z = -m.x * sin - m.y * cos
+    const len = Math.hypot(x, z)
+    this.dodgeDir = len > 0.1 ? { x: x / len, z: z / len } : { x: Math.sin(c.facing), z: Math.cos(c.facing) }
+    this.dodgeLeft = seconds
   }
 
   render(alpha: number, frameTime: number): void {

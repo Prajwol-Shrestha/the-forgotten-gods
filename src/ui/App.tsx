@@ -8,10 +8,12 @@ import { SaveMenu, type Saves } from './SaveMenu'
 import { Dialogue, type Talk } from './Dialogue'
 import { Puzzle, type Puzzles } from './Puzzle'
 import { Epilogue } from './Epilogue'
+import type { SettingsStore } from '../game/settings'
 
-export function App({ game, facts, saves, talk, puzzles }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk; puzzles: Puzzles }) {
+export function App({ game, facts, saves, talk, puzzles, settings }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk; puzzles: Puzzles; settings: SettingsStore }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark, strain, puzzle, epilogue } = useStore(game.hud)
+  void settings // settings menu (next commit)
+  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark, strain, puzzle, epilogue, vitals } = useStore(game.hud)
   const [shownBark, setShownBark] = useState<string | null>(null)
   const [shownNotice, setShownNotice] = useState<string | null>(null)
 
@@ -86,6 +88,12 @@ export function App({ game, facts, saves, talk, puzzles }: { game: GameApi; fact
           <span style={hint}>E to close</span>
         </div>
       )}
+      {vitals && mode === 'explore' && (
+        <div style={{ position: 'absolute', left: 18, bottom: 18, width: 180, display: 'flex', flexDirection: 'column', gap: 5 }} aria-label="Health and stamina">
+          <Bar value={vitals.health} color="#b8574c" label="Health" />
+          <Bar value={vitals.stamina} color="#c9b77a" label="Stamina" />
+        </div>
+      )}
       {strain > 50 && (
         <div aria-hidden style={{ ...vignette, opacity: Math.min(1, (strain - 50) / 40), background: 'radial-gradient(ellipse at center, transparent 30%, rgba(30,40,60,0.85) 100%)' }} />
       )}
@@ -124,6 +132,14 @@ export function App({ game, facts, saves, talk, puzzles }: { game: GameApi; fact
           ))}
         </ol>
       )}
+    </div>
+  )
+}
+
+function Bar({ value, color, label }: { value: number; color: string; label: string }) {
+  return (
+    <div role="meter" aria-label={label} aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, background: 'rgba(10,12,18,0.6)', border: '1px solid rgba(232,228,218,0.25)' }}>
+      <div style={{ width: `${value * 100}%`, height: '100%', background: color, transition: 'width 0.15s' }} />
     </div>
   )
 }

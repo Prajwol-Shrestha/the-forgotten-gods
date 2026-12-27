@@ -34,6 +34,8 @@ export interface HudState {
   strain: number
   /** Open puzzle or ending action. */
   puzzle: UseKind | null
+  /** Health and stamina 0..1, shown only in danger. */
+  vitals: { health: number; stamina: number } | null
   /** Shown after an ending is carried out. */
   epilogue: { ending: string; title: string; paragraphs: string[] } | null
 }
@@ -122,7 +124,7 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null, strain: 0, puzzle: null, epilogue: null })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null, strain: 0, puzzle: null, epilogue: null, vitals: null })
   private uiPanel: Panel | null = null
   private noticeId = 0
   readonly hud: Store<HudState> = this.hudStore
@@ -244,6 +246,13 @@ export class Game implements GameApi {
   showEpilogue(epilogue: HudState['epilogue']): void {
     this.hudStore.set({ epilogue })
     if (epilogue) this.openPanel('epilogue')
+  }
+
+  setVitals(vitals: HudState['vitals']): void {
+    const v = this.hud.getSnapshot().vitals
+    const q = (n: number) => Math.round(n * 50)
+    if (vitals === v || (vitals && v && q(vitals.health) === q(v.health) && q(vitals.stamina) === q(v.stamina))) return
+    this.hudStore.set({ vitals })
   }
 
   setPuzzle(puzzle: UseKind | null): void {

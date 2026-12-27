@@ -85,6 +85,14 @@ export class Mannequin implements Figure {
     this.mixer.update(dt)
   }
 
+  /** Emissive tint (enemy telegraphs). */
+  setGlow(color: number, intensity: number): void {
+    for (const mat of this.materials) {
+      mat.emissive.setHex(color)
+      mat.emissiveIntensity = intensity
+    }
+  }
+
   setOpacity(o: number): void {
     if (Math.abs(o - this.opacity) < 0.01) return
     this.opacity = o

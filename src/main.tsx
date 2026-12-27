@@ -10,6 +10,9 @@ import { NotebookSystem, watchDiscoveries } from './game/investigation'
 import { NpcSystem } from './game/dialogue'
 import { EchoSystem } from './game/echo'
 import { PuzzleSystem } from './game/puzzles'
+import { CombatSystem } from './game/combat'
+import { SettingsStore } from './game/settings'
+import { cameraTuning } from './game/camera'
 import { epilogue } from './content/endings'
 import { markLabels, markSources } from './content/resonance'
 import type { ClueId } from './content/investigation'
@@ -59,7 +62,8 @@ game.addSystem(new NotebookSystem(game, game.input, player))
 watchDiscoveries(session.events, (text) => game.notify(text))
 game.addSystem(new SunSystem(() => player.visual.position))
 // Echo: strain effects are render-only (canvas filter, vignette, muffled audio), scaled by the distortion setting.
-const accessibility = { distortion: 1 }
+const settings = new SettingsStore(localStorage)
+const accessibility = settings.value
 const echo = new EchoSystem(game, game.input, player, session.facts, (s) => {
   const k = Math.max(0, (s - 50) / 50) * accessibility.distortion
   game.renderer.domElement.style.filter = k > 0 ? `saturate(${1 - 0.7 * k}) blur(${(k * 1.2).toFixed(2)}px)` : ''
@@ -85,6 +89,14 @@ session.events.on('fact:changed', ({ key, value }) => {
 const audio = new AudioEngine()
 window.addEventListener('pointerdown', () => audio.resume(), { signal: game.signal })
 game.addSystem(new AudioSystem(audio, player))
+const combat = new CombatSystem(game, game.input, player, session.facts, settings.value, audio)
+game.addSystem(combat)
+const baseSensitivity = cameraTuning.sensitivity
+settings.watch((s) => {
+  cameraTuning.sensitivity = baseSensitivity * s.sensitivity
+  cameraTuning.invertY = s.invertY
+  for (const bus of ['master', 'ambience', 'sfx'] as const) audio.setVolume(bus, s[bus])
+})
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -93,7 +105,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs, echo, puzzles } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs, echo, puzzles, combat, settings } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
@@ -104,6 +116,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} facts={session.facts} saves={session} talk={npcs} puzzles={puzzles} />
+    <App game={game} facts={session.facts} saves={session} talk={npcs} puzzles={puzzles} settings={settings} />
   </StrictMode>,
 )
