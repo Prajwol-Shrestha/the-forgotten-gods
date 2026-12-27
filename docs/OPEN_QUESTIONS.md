@@ -1,6 +1,6 @@
 # Decision Register & Open Questions
 
-**Version:** 0.7 (architecture v0.3 approved; Stage 3 onward authorised, 2026-12-26)
+**Version:** 0.8 (visual direction D-54 approved, 2026-12-27)
 Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architecture: [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) v0.2. Stack: [`TECH_STACK_EVALUATION.md`](TECH_STACK_EVALUATION.md) v0.2.
 
 | Status | Meaning |
@@ -53,7 +53,7 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 |---|---|
 | D-19 | Combat: light, heavy, dodge, stamina; Story mode lets players avoid or skip it |
 | D-20 | Weapon: walking staff |
-| D-21 | Art: stylised painted low-poly, atmospheric and coherent, not generic |
+| D-21 | ~~Art: stylised painted low-poly, atmospheric and coherent, not generic~~ **Superseded 2026-12-27 by D-54** (grounded painterly realism) |
 | D-22 | AI images: concept and reference only |
 | D-23 | Mature, not graphic; content note on the title screen |
 
@@ -89,4 +89,4 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-51 | **Stage 4 build (greybox): done except items that need you.** Village + sanctuary greyboxes (layouts **[PROPOSAL]**), doors, interaction (inspect/read), lantern with raking light, following sun, audio v1, lightmap bake test. Made without you, so please review: (a) the lantern's always-on dim glow is **[RECOMMENDED]**, not in the GDD; (b) all audio is synthesised placeholder, to be replaced in the audio pass; (c) lightmaps work, so the recommendation is baked indirect/interior light per building plus a live sun | LEVEL_VILLAGE.md, LEVEL_SANCTUARY.md, Roadmap Stage 4 |
 | D-52 | **Stage 5 systems built (greybox), for review.** The clue → conclusion graph is a **[PROPOSAL]** (INVESTIGATION_MISSION1.md); please check especially: (a) the plausible-but-wrong conclusion *“The custodian is hiding a crime”*, which later conclusions overturn (it supports L-12: compassionate, not a villain); (b) the sanctuary door barred until *“the custodian goes beneath the mound”*; (c) keys J (journal) and B (board); (d) hints appear after 3 failed connections. All clue text is placeholder | INVESTIGATION_MISSION1.md, Roadmap Stage 5 |
 | D-53 | **Stages 6–8 built (greybox), for review.** All writing is placeholder paraphrasing the GDD (no new canon; NPCs are roles only). Please check: (a) each villager's conversation and whether the line variants feel right; (b) the custodian stays compassionate whether forgiven or accused (L-12); (c) Echo strain/distortion strength; (d) the six household marks are placeholder symbols (ring, two lines, hook, cross, wave, triangle) awaiting lore; (e) combat: eyeless lake-dwellers hunting by sound is a **[PROPOSAL]**; (f) the four epilogue texts; (g) CC0 textures (Poly Haven, ~11.5 MB) as the realism baseline | Roadmap Stages 6–8, public/assets/textures/CREDITS.md |
-| D-54 | **Visual direction change [PROPOSAL, needs your decision].** Move from "stylised realism, painted low-poly" to "grounded painterly realism", gated by a one-house Morhal benchmark scene judged on the reference Mac. Also decide: N8AO dependency (only if built-in GTAO is too slow), avoid Megascans/Mixamo for licence reasons. Nothing implemented | VISUAL_FIDELITY_REVIEW.md |
+| D-54 | **Visual direction: "grounded painterly realism" [APPROVED 2026-12-27]**, replacing D-21. Realistic construction, believable proportions, detailed materials and natural environments, with strong art direction and atmospheric lighting. Not photorealism, not an attempt at AAA production quality; The Witcher 3 and Kingdom Come are references for believability, not targets. **Phase 0 decisions:** (a) keep the WebGL renderer; priorities: HDRI lighting, tone mapping + grading, AA, sky + height fog, warm interior vs cold exterior light, baked lighting, compressed textures; no new rendering dependency without a demonstrated benefit; (b) **AO library: no for now**: evaluate built-in three.js options first; (c) benchmark **approved in four gated stages** (B1 lighting/sky/fog/grade, B2 one longhouse, B3 snow/trees/rocks/props, B4 traveller + full evaluation); visuals and performance are reported after each stage, and the next starts only after your review; (d) the benchmark must prove a **repeatable** pipeline (a whole village at the same standard and budget), not one showpiece; (e) quality tiers stay **provisional** until O-01 is verified; (f) **no full environment rebuild** until you review the benchmark results | VISUAL_FIDELITY_REVIEW.md §0.1, §9 |

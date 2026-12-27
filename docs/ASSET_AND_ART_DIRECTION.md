@@ -15,6 +15,8 @@
 
 ### 1.1 Style: "stylised realism, painted low-poly"
 
+> **Superseded 2026-12-27 by D-54: "grounded painterly realism"** (see `VISUAL_FIDELITY_REVIEW.md`). The rules below still apply (light first, one palette per zone, eye-level detail, silhouettes, one kit family, AI images for reference only); the stylised geometry and its rationale do not.
+
 Not photorealism, not toy-like low-poly. Think: clean, readable forms; moderate polygon counts; hand-painted or simple PBR textures with strong colour design; atmosphere from **lighting, fog, and palette** rather than texture detail.
 
 **Why:**

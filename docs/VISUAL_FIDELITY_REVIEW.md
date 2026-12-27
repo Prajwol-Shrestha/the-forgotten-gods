@@ -1,6 +1,6 @@
 # Visual Fidelity Review and Proposal
 
-**Status: [PROPOSAL] for review. Nothing here is implemented.** It changes the approved art direction (§1.1 of `ASSET_AND_ART_DIRECTION.md`), so it needs your decision first (D-54).
+**Status: direction APPROVED 2026-12-27 (D-54).** Benchmark approved in four gated stages (§9). No full environment rebuild until the benchmark is reviewed.
 
 Written 2026-12-27 against branch `stage-6-8` (three r188, WebGLRenderer).
 
@@ -13,6 +13,20 @@ Written 2026-12-27 against branch `stage-6-8` (three r188, WebGLRenderer).
 - **Recommended direction: "grounded painterly realism".** Realistic proportions, PBR materials and construction detail. Art-directed light, fog and grading. Characters semi-realistic but restrained (hoods, cloth, distance) to avoid an uncanny look.
 - **Before building the world:** a one-house benchmark scene (§8) to prove the look on your actual Mac.
 - **Biggest constraint:** asset authoring. I can script a lot in Blender: logs, beams, shingles, rocks, terrain, branch-card trees, layout and baking. I cannot hand-sculpt hero characters or paint bespoke textures. §9 lists where human hands, or a carefully chosen free or paid asset, are needed.
+
+### 0.1 Phase 0 decision register (2026-12-27)
+
+| # | Question | Decision |
+|---|---|---|
+| P0-1 | Visual direction | **Approved: grounded painterly realism.** Believable, art-directed dark fantasy; not photorealism, not AAA reproduction. References guide believability only. |
+| P0-2 | Renderer | **Keep three.js WebGLRenderer.** Priorities: HDRI lighting, tone mapping + grading, AA, sky dome + height fog, warm interior vs cold exterior, baked lighting, compressed textures. |
+| P0-3 | New rendering dependencies | **None without a demonstrated concrete benefit.** |
+| P0-4 | AO library (N8AO) | **No for now.** Evaluate built-in `GTAOPass` / `SSAOPass` first; reconsider only if the benchmark shows a meaningful gain at acceptable cost. |
+| P0-5 | Benchmark | **Approved in four gated stages (§9).** Visual result + performance report after each; next stage only after review. Not an unconditional 6–9 week commitment. |
+| P0-6 | Repeatability | The benchmark must prove a **pipeline**, not a showpiece: the village must be buildable at the same standard and budget with the same tools. |
+| P0-7 | Hardware and tiers | **Provisional** until your exact Mac model and GPU are verified (O-01). No final Low/Medium/High budgets before that. |
+| P0-8 | Environment rebuild | **Not authorised** until the benchmark results are reviewed. |
+| P0-9 | Megascans / Mixamo | Avoid (licence risk for browser-delivered files), as recommended. |
 
 ---
 
@@ -225,22 +239,21 @@ A separate dev zone (`art_test`), not part of the game, reachable from the dev m
 
 ---
 
-## 9. Practical implementation roadmap
+## 9. Practical implementation roadmap (approved as gated stages)
 
-| Phase | Content | Exit |
-|---|---|---|
-| **0. Decide** (you) | Approve or adjust this direction (D-54); **confirm reference hardware (O-01)**; say yes/no to the N8AO dependency and to Megascans | Decisions logged |
-| **1. Rendering foundation** (week 1) | IBL, AgX + LUT, SMAA, sky dome, height fog, warm interior light, vignette/grain, adaptive scale, tier switch, perf overlay. Applied to the current village, so you can see the lighting share of the gap. | Before/after screenshots |
-| **2. Pipeline** (week 2) | KTX2 conversion, LOD + instancing tooling, trim-sheet workflow, terrain blend material | Assets load compressed; tooling tested |
-| **3. Benchmark assets** (weeks 3–7) | Timber hall kit → hero hall; pine generator → 5 variants; rocks and props; storytelling props; MPFB2 traveller draft | `art_test` zone playable |
-| **4. Review** (week 8) | Your judgement on hardware; tune grade and density per tier | **Go / no-go** on the direction |
-| **5. Production** (after go) | Rebuild the village with the kit (8–10 buildings, burial ground, lake shore), then the sanctuary (stone, pools, cold light), then villagers | Slice at new quality |
+Each stage ends with **screenshots (before/after at the same saved camera shots), a performance report** (frame cost, draw calls, triangles, GPU texture memory, measured on your Mac), and a **repeatability check**. The next stage starts only after your review.
+
+| Stage | Content | Repeatability evidence (what proves it scales to the village) | Exit |
+|---|---|---|---|
+| **B1. Lighting baseline** | HDRI environment lighting, AgX tone mapping, data-driven colour grade (LUT generated from per-zone grade settings), SMAA, gradient sky dome, height fog, pooled warm interior lights against the cold exterior. **Applied to the existing village**, so the lighting share of the gap is visible. | Everything is per-zone data in `zones.ts` (sky, fog, grade, HDRI); no per-object tweaks; the sanctuary uses the same pipeline with its own settings. Cost measured on the whole village, not a cropped view. | Your review of screenshots + numbers |
+| **B2. One longhouse** | Procedural timber-hall kit in Blender (notched logs, beams, rafters, shingles, stone footing, door, window, gable trims), trim sheet + tileables, lightmap bake, **KTX2 texture pipeline**. | The house is **generated from parameters** (size, roof pitch, door side, wear). Proof: the same kit produces 3 different houses with no hand edits; triangles, materials and texture memory per house reported, then projected to 10 houses. | Review |
+| **B3. Snow, trees, rocks, props** | Terrain blend material (snow/rock/dirt/ice, drifts, trodden paths), pine generator (5 variants, LODs, impostors, wind), rocks, props, storytelling details; instancing. | Placement is **rule- and data-driven** (scatter rules, prop lists), with per-tier density. Cost reported for a full-village-density forest ring, not just the benchmark plot. | Review |
+| **B4. Traveller + evaluation** | MPFB2-based traveller with clothing, retargeted animations; built-in AO options evaluated (P0-4); complete scene judged at the saved shots and in free play; 20-minute session on your Mac. | Projection of the whole village built this way against the (provisional) budget; list of what needs hand work. | **Go / no-go** for the environment rebuild |
 
 **Risks:**
-- Tree quality depends on a good needle-card texture. I'll test early in phase 3.
+- Tree quality depends on a good needle-card texture. I'll test it early in B3.
 - Character clothing may need hand work outside what I can script.
-- Intel-class Low tier will look much plainer than High.
-- The direction change invalidates some §1.1 rationale (performance headroom, availability of free assets).
+- An Intel-class Low tier, if your Mac turns out to be one, will look much plainer.
 
 ---
 
