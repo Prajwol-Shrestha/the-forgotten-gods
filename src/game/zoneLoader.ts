@@ -8,6 +8,7 @@ import {
   Group,
   HemisphereLight,
   Mesh,
+  MeshStandardMaterial,
   MeshBasicMaterial,
   Object3D,
   SphereGeometry,
@@ -57,6 +58,7 @@ export function zoneBuilder(
     const cameraVolumes: CameraVolume[] = []
     const triggers: Trigger[] = []
     const interactables: InteractableAnchor[] = []
+    const rakeLayers: Mesh[] = []
     const markerGeo = new SphereGeometry(0.25, 12, 8)
     const markerMat = new MeshBasicMaterial({ color: 0xff2a2a })
     disposer.track(markerGeo)
@@ -76,6 +78,17 @@ export function zoneBuilder(
         o.getWorldPosition(marker.position)
         marker.name = `broken:${name}`
         root.add(marker)
+        continue
+      }
+      if ((o as Mesh).isMesh && o.userData.RAKE !== undefined) {
+        // Raking-light detail: hidden until the raised lantern reveals it (lantern.ts).
+        const mesh = o as Mesh
+        const material = (mesh.material as MeshStandardMaterial).clone()
+        Object.assign(material, { transparent: true, opacity: 0, depthWrite: false })
+        disposer.track(material)
+        mesh.material = material
+        mesh.userData.noMerge = true
+        rakeLayers.push(mesh)
         continue
       }
       if (name.startsWith('COL_')) {
@@ -131,6 +144,7 @@ export function zoneBuilder(
       cameraVolumes,
       triggers,
       interactables,
+      rakeLayers,
       fog: new Fog(def.environment.background, ...def.environment.fog),
       background: new Color(def.environment.background),
     }
@@ -147,7 +161,7 @@ function mergeStatic(scene: Object3D, disposer: { track(g: BufferGeometry): unkn
   scene.updateMatrixWorld(true)
   scene.traverse((o) => {
     const mesh = o as Mesh
-    if (!mesh.isMesh || !mesh.visible || Array.isArray(mesh.material) || (o as { isSkinnedMesh?: boolean }).isSkinnedMesh) return
+    if (!mesh.isMesh || !mesh.visible || mesh.userData.noMerge || Array.isArray(mesh.material) || (o as { isSkinnedMesh?: boolean }).isSkinnedMesh) return
     const g = mesh.geometry
     const key = `${mesh.material.uuid}|${Object.keys(g.attributes).sort().join(',')}|${g.index ? 'i' : 'n'}`
     let group = groups.get(key)

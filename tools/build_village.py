@@ -19,8 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from greybox import *  # noqa: E402,F403
 
 PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
-               marker=0x8E8A82, parchment=0xD8CCB0, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
-SURFACE.update(parchment="wood", snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
+               marker=0x8E8A82, parchment=0xD8CCB0, carving=0x2A2622, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B)
+SURFACE.update(carving="stone", parchment="wood", snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
                marker="stone", bark="wood", pine="wood", road="stone", dark="stone")
 
 # --- terrain -----------------------------------------------------------------
@@ -162,8 +162,15 @@ def features():
     rng = random.Random(11)
     for row in range(4):
         for c in range(5):
-            box(f"marker_{row}_{c}", "marker", 0.6, 0.9, 0.15, -16 + c * 2.2, 0.45, -28 - row * 2.2,
-                rx=rng.uniform(-0.12, 0.12), ry=rng.uniform(-0.15, 0.15))
+            mx_, mz_ = -16 + c * 2.2, -28 - row * 2.2
+            tilt, yaw = rng.uniform(-0.12, 0.12), rng.uniform(-0.15, 0.15)
+            named = row == 0 or (row == 1 and c == 0)  # worn-away names the lantern can reveal
+            box(f"marker_{row}_{c}", "marker", 0.6, 0.9, 0.15, mx_, 0.45, mz_, rx=0.0 if named else tilt, ry=yaw)
+            if named:
+                # RAKE layer: shallow carved lines on the south face, invisible unless lit by the raised lantern.
+                for k, (w, y) in enumerate(((0.38, 0.68), (0.30, 0.56), (0.34, 0.44))):
+                    o = part(f"marker_{row}_{c}_name{k}", "carving", w, 0.045, 0.012, mx_, mz_, yaw, 0, y, 0.081, collide=False)
+                    o["RAKE"] = 1
     mx, mz, mr, _ = MOUND
     for i, a in enumerate((-45, -15, 15, 40)):
         sx, sz = mx + 18 * math.sin(math.radians(a)), mz + 18 * math.cos(math.radians(a))

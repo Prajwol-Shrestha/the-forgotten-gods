@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CameraRig } from './game/camera'
 import { InteractionSystem } from './game/interaction'
+import { LanternSystem } from './game/lantern'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
@@ -25,6 +26,8 @@ const session = new Session(game, player, assets, localStorage, import.meta.env.
 game.addSystem(session)
 const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts)
 game.addSystem(interaction)
+const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
+game.addSystem(lantern)
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
@@ -33,7 +36,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
