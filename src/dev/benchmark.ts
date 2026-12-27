@@ -10,6 +10,7 @@ export const SHOTS = {
   forest: { zone: 'village', at: [-36, 0.05, 36], yaw: Math.PI * 0.75, pitch: 0.1 },
   mound: { zone: 'village', at: [-30, 6.2, -40], yaw: Math.PI * 0.25, pitch: 0.12 },
   hall: { zone: 'village', at: [-6.5, 0.2, -16.2], yaw: -Math.PI / 2, pitch: 0.05 },
+  road: { zone: 'village', at: [-6, 0.1, 6], yaw: 0.75 * Math.PI, pitch: 0.22 },
 } as const
 export type ShotId = keyof typeof SHOTS
 

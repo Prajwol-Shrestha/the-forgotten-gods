@@ -9,8 +9,10 @@ export const TEXTURE_SETS = ['snow_02', 'rock_face', 'castle_wall_slates', 'weat
 type SetId = (typeof TEXTURE_SETS)[number]
 
 /** Material name → texture set, tile size (m), tint, normal strength. */
-export const SURFACES: Record<string, { set: SetId; tile: number; tint: number; normal?: number }> = {
+export const SURFACES: Record<string, { set: SetId; tile: number; tint: number; normal?: number; vertexColors?: boolean }> = {
   snow: { set: 'snow_02', tile: 3, tint: 0xf4f6f8 },
+  /** Ground with painted paths: vertex colour darkens trodden snow (build_village trodden()). */
+  terrain: { set: 'snow_02', tile: 3, tint: 0xf4f6f8, vertexColors: true },
   ground: { set: 'snow_02', tile: 3, tint: 0xe8ecef },
   road: { set: 'snow_02', tile: 2.5, tint: 0xa9a297, normal: 1.4 },
   stone: { set: 'rock_face', tile: 2, tint: 0xc9c4bb },
@@ -110,6 +112,7 @@ export function surfaceMaterial(source: MeshStandardMaterial): Material | null {
   m.color = new Color(spec.tint)
   m.roughness = 1
   m.metalness = 0
+  m.vertexColors = spec.vertexColors ?? false
   const uniforms = {
     tColor: { value: null as Texture | null },
     tNormal: { value: null as Texture | null },

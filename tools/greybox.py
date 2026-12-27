@@ -143,5 +143,6 @@ def export(path):
         export_animations=False,
         export_cameras=False,
         export_lights=False,
-        export_vertex_color="ACTIVE",  # foliage occlusion (COLOR_0)
+        export_vertex_color="ACTIVE",  # foliage occlusion, trodden paths (COLOR_0)
+        export_all_vertex_colors=False,  # else a blank COLOR_0 is written and ours lands in COLOR_1
     )

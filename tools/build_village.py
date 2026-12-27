@@ -20,10 +20,11 @@ from greybox import *  # noqa: E402,F403
 
 PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
                marker=0x8E8A82, parchment=0xD8CCB0, carving=0x2A2622, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B,
-               logwall=0x6E5844, rock=0x8A867E)
+               logwall=0x6E5844, rock=0x8A867E,
+               terrain=0xD3D8DD)  # must differ from snow: asset dedup merges identical materials, and only terrain has vertex colours
 SURFACE.update(carving="stone", parchment="wood", snow="snow", ice="ice", water="ice", timber="wood", roof="wood",
                marker="stone", bark="wood", pine="wood", road="stone", dark="stone",
-               logwall="wood", rock="stone")
+               logwall="wood", rock="stone", terrain="snow")
 
 # --- terrain -----------------------------------------------------------------
 MOUND = (-30.0, -40.0, 15.0, 6.0)   # x, z, radius, height (max slope ~32°, walkable)
@@ -59,7 +60,29 @@ def terrain(step=1.25, half=72.5):
              for j in range(n - 1) for i in range(n - 1)]
     me = bpy.data.meshes.new("terrain")
     me.from_pydata(verts, [], faces)
-    solid("terrain", me, "snow", 0, 0, 0)
+    # Trodden ground as vertex colour (multiplies the snow material at runtime): paths are
+    # painted into the terrain instead of floating slabs (D-54 B3).
+    ca = me.color_attributes.new("Col", "BYTE_COLOR", "POINT")
+    for i, (bx, by, _) in enumerate(verts):
+        m = trodden(bx, -by)
+        ca.data[i].color = tuple(1 + (c - 1) * m for c in TRODDEN) + (1.0,)
+    me.color_attributes.active_color = ca
+    solid("terrain", me, "terrain", 0, 0, 0)
+
+
+# Linear multiplier for fully trodden snow (packed, dirty, a little earth showing).
+TRODDEN = (0.40, 0.36, 0.31)  # AgX compresses bright snow: anything lighter barely reads
+
+
+def trodden(x, z):
+    """0 = fresh snow, 1 = packed path: the south-west road, the forest path, the well square."""
+    road = near_segment(x, z, -4.2, 4.2, -38.5, 38.5)
+    path = near_segment(x, z, -34, 4, -47, 2)
+    m = max(smooth((3.0 - road) / 2.2), 0.7 * smooth((1.6 - path) / 1.2), 0.45 * smooth((8 - math.hypot(x, z)) / 5))
+    wheel = 0.2 * smooth((0.45 - abs(road - 0.8)) / 0.35)  # cart ruts either side of the centre
+    # Slow variation only: high-frequency breakup turned the road into dashes on a 1.25 m grid.
+    breakup = 0.82 + 0.18 * math.sin(x * 0.23 + 0.4) * math.cos(z * 0.19 - 0.8)
+    return min(1.0, (m + wheel * m) * breakup)
 
 
 # --- buildings -----------------------------------------------------------------
@@ -204,9 +227,7 @@ def features():
         part(f"channel_kerb_{side}", "stone", 0.25, 0.22, 12, 0, 0, th, sx, 0.11, 8)
     part("channel_water", "dark", 0.85, 0.02, 12, 0, 0, th, 0, 0.03, 8, collide=False)
     part("channel_grate", "dark", 1.4, 0.3, 0.6, 0, 0, th, 0, 0.15, 14.2)
-    # Road from the south-west edge to the well (visual strip on flat ground).
-    rth = 3 * math.pi / 4
-    part("road", "road", 3.2, 0.04, 48, 0, 0, rth, 0, 0.02, -(6 + 24), collide=False)
+    # The road from the south-west edge to the well is painted into the terrain (trodden()).
     # Burial ground: 4 rows of markers + standing stones around the mound.
     rng = random.Random(11)
     for row in range(4):

@@ -54,3 +54,19 @@ describe('asset budgets', () => {
     })
   }
 })
+
+describe('zone vertex colours', () => {
+  // Blender's exporter writes a blank COLOR_0 unless export_all_vertex_colors=False; three
+  // then reads the blank set and painted paths / foliage occlusion vanish (both export paths).
+  it('every primitive has at most one colour set', () => {
+    for (const f of files('public/assets/zones').filter((p) => p.endsWith('.glb'))) {
+      const b = readFileSync(f)
+      const json = glbJson(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer) as {
+        meshes?: { primitives: { attributes: Record<string, number> }[] }[]
+      }
+      for (const m of json.meshes ?? [])
+        for (const p of m.primitives)
+          expect(Object.keys(p.attributes).filter((a) => a.startsWith('COLOR_')).length, f).toBeLessThanOrEqual(1)
+    }
+  })
+})

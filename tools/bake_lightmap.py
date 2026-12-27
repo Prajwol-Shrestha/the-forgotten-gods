@@ -87,5 +87,7 @@ for o in parts:
     o.data.uv_layers.active = o.data.uv_layers[0]  # base UVs stay first (TEXCOORD_0)
 bpy.ops.wm.save_mainfile(compress=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(out_dir, "village.glb"), export_format="GLB", export_extras=True,
-                          export_yup=True, export_apply=False, export_animations=False, export_cameras=False, export_lights=False)
+                          export_yup=True, export_apply=False, export_animations=False, export_cameras=False, export_lights=False,
+                          # keep in step with greybox.export(): one COLOR_0 (foliage occlusion, trodden paths)
+                          export_vertex_color="ACTIVE", export_all_vertex_colors=False)
 print(f"BAKE_OK parts={len(parts)} -> {png}")
