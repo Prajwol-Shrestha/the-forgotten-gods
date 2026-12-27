@@ -115,4 +115,14 @@ describe('SaveSlots', () => {
     const r = slots.read('manual1')
     expect(r.ok && r.envelope.zoneId).toBe('village')
   })
+
+  it('export → import round-trips; bad text is refused and the slot untouched', () => {
+    const s = memory()
+    const slots = new SaveSlots(s, schema)
+    slots.write('manual1', createSave(schema, 'sanctuary', data, 'b1'))
+    expect(slots.import('manual2', slots.export('manual1')!)).toBeNull()
+    expect(slots.info('manual2')?.zoneId).toBe('sanctuary')
+    expect(slots.import('manual3', '{"nope":1}')).toMatch(/damaged/)
+    expect(slots.info('manual3')).toBeNull()
+  })
 })

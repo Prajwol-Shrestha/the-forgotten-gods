@@ -4,8 +4,9 @@ import type { Facts } from '../game/facts'
 import type { GameApi } from '../game/runtime'
 import { useStore } from './bind'
 import { Notebook } from './Notebook'
+import { SaveMenu, type Saves } from './SaveMenu'
 
-export function App({ game, facts }: { game: GameApi; facts: Facts<GameFacts> }) {
+export function App({ game, facts, saves }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves }) {
   const container = useRef<HTMLDivElement>(null)
   const { mode, loading, error, issues, prompt, panel, notice } = useStore(game.hud)
   const [shownNotice, setShownNotice] = useState<string | null>(null)
@@ -37,7 +38,8 @@ export function App({ game, facts }: { game: GameApi; facts: Facts<GameFacts> })
         </div>
       ) : (
         mode !== 'explore' && !notebook && (
-          <button type="button" onClick={() => game.begin()} style={overlay}>
+          <div style={{ ...overlay, cursor: 'default' }}>
+          <button type="button" onClick={() => game.begin()} style={{ ...overlay, position: 'static', background: 'none', flex: 'none' }}>
             <span style={{ fontSize: 28, letterSpacing: 2 }}>AETHRA</span>
             <span style={{ opacity: 0.8 }}>
               {mode === 'start' ? 'Movement & camera test — click to begin' : 'Paused — click to resume'}
@@ -46,6 +48,8 @@ export function App({ game, facts }: { game: GameApi; facts: Facts<GameFacts> })
               WASD move · Shift run · Mouse look · E interact · F lantern · J journal · B board · C close view · Esc pause · ` dev panel
             </span>
           </button>
+          {mode === 'paused' && <SaveMenu saves={saves} />}
+          </div>
         )
       )}
       {mode === 'explore' && prompt && !panel && (

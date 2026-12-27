@@ -88,6 +88,7 @@ export class Session implements System {
         if (!point) console.warn(`[session] ${id} has no SPAWN_${spawn}; using the default spawn`)
         return point
       })
+      this.save('auto') // autosave at each door
     } finally {
       this.travelling = false
     }

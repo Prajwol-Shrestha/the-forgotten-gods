@@ -204,4 +204,22 @@ export class SaveSlots {
   export(slot: SlotId): string | null {
     return this.storage.getItem(this.prefix + slot)
   }
+
+  /** Imports exported text into a slot if it loads; returns the problem otherwise. */
+  import(slot: SlotId, text: string): string | null {
+    const result = loadSave(text, this.schema)
+    if (!result.ok) return result.message
+    this.write(slot, result.envelope)
+    return null
+  }
+
+  /** Slot summary for menus, or null when empty/unreadable. */
+  info(slot: SlotId): { savedAt: string; zoneId: string } | null {
+    try {
+      const raw = JSON.parse(this.storage.getItem(this.prefix + slot) ?? 'null') as SaveEnvelope | null
+      return raw && typeof raw.savedAt === 'string' ? { savedAt: raw.savedAt, zoneId: String(raw.zoneId) } : null
+    } catch {
+      return null
+    }
+  }
 }

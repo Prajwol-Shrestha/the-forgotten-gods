@@ -66,6 +66,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} facts={session.facts} />
+    <App game={game} facts={session.facts} saves={session} />
   </StrictMode>,
 )
