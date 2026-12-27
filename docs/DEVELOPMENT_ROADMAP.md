@@ -106,6 +106,12 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - Barks.
 - Write slice conversations.
 
+**Progress (branch `stage-6-8`, stacked on Stage 5):**
+- [x] Five villagers (roles only): custodian, widow, elder, hunter, child. Placed by fact rules (they gather at the burial ground after endings A/C), turn toward you, keep personal space, bark.
+- [x] Dialogue as typed data with line variants by trust/story state; runner with effects, evidence presentation, trust (-3..3). Cinematic box: typewriter, nameplate, mood word, dimmed asked choices.
+- [x] Testimony clues feed the board; the hunter's path is a second way into the sanctuary.
+- [ ] **Needs you:** read every conversation; waypoint walking skipped (NPCs stand at their spot).
+
 **Depends on:** Stage 5.
 **Gate:** full investigation playable start → sanctuary access with real dialogue.
 **Risks:** writing volume; dialogue content errors (mitigate: content validation tests).
@@ -118,6 +124,13 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - Sanctuary puzzles (sluice + memorial stones).
 - Difficulty settings incl. Story mode.
 
+**Progress (branch `stage-6-8`):**
+- [x] Staff combat: light combo, heavy, dodge with i-frames, stamina, hit-stop. Three eyeless lake-dwellers that hunt by sound (walking past is viable), telegraphs, one attacker at a time. Falling never ends the game.
+- [x] Echo (hold Q, after the relic): tableaux at two sites, directional pull elsewhere, Strain with screen/audio distortion (adjustable).
+- [x] Marks door (household marks from clues, in procession order) and sluice (three gates).
+- [x] Difficulty: Story (no pursuit, less damage), Normal, Hard.
+- [ ] **Needs you:** rate combat feel and whether Echo is used voluntarily (gate). Hitboxes are timed windows, not animation-driven (no staff animation yet).
+
 **Depends on:** Stage 2 (controller), Stage 5 (facts/evidence for Echo + puzzles).
 **Gate:** combat encounter rated "fine or better" by testers; Echo is used voluntarily.
 **Risks:** combat feel time sink → **hard timebox**; animation sourcing for enemy.
@@ -129,6 +142,13 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - Audio pass: SFX, ambience, music cues.
 - UI polish, settings, accessibility options, title/credits (with asset attributions).
 - Full playthrough loops for all 3 outcomes.
+
+**Progress (branch `stage-6-8`):**
+- [x] Four endings (break the seal, contain, funeral, leave) carried out in the world, with epilogues; village consequence state via facts.
+- [x] Title and pause menus, settings (difficulty, sensitivity, invert Y, volumes, distortion, text size, contrast), credits with attributions, controls always on screen.
+- [x] Environment realism, first pass: CC0 Poly Haven textures (triplanar), log cabins, layered pines, boulders.
+- [ ] Art pass beyond that (characters, sanctuary detail, VFX), audio pass (music, recorded SFX): blocked on art direction.
+- [ ] **Needs you:** full playthroughs of all endings (gate).
 
 **Depends on:** Stages 4–7.
 **Gate:** `VERTICAL_SLICE_PLAN.md` acceptance criteria.
