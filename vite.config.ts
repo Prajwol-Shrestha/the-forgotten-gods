@@ -22,6 +22,31 @@ function assetLiveReload(): Plugin {
   }
 }
 
+/**
+ * Fills %SITE_URL% in index.html (canonical, Open Graph, Twitter, JSON-LD). Link
+ * previews need absolute image URLs. Set SITE_URL (e.g. https://aethra.example.com)
+ * in the host's build settings; Vercel, Netlify and Cloudflare Pages URLs are picked up
+ * automatically. Without one the tags fall back to relative paths, which most chat
+ * apps ignore, so the build warns.
+ */
+function siteUrl(): Plugin {
+  const env = process.env
+  const raw =
+    env.SITE_URL ??
+    (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`) ??
+    env.URL ?? // Netlify
+    env.CF_PAGES_URL ??
+    ''
+  const url = raw.replace(/\/+$/, '')
+  return {
+    name: 'aethra-site-url',
+    transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', url),
+    buildStart() {
+      if (!url) this.warn('SITE_URL is not set: link previews (og:image) will use relative URLs. Set SITE_URL to the deployed address.')
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), assetLiveReload()],
+  plugins: [react(), assetLiveReload(), siteUrl()],
 })

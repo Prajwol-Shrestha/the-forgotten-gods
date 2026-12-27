@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#0d0f14"/>
+  <!-- a standing stone under a pale ring: the forgotten names -->
+  <circle cx="32" cy="22" r="11" fill="none" stroke="#c9d4de" stroke-width="3.5"/>
+  <path d="M25 58 L27 36 Q32 31 37 36 L39 58 Z" fill="#9a958c"/>
+  <path d="M8 58 H56" stroke="#e8e4da" stroke-width="3" stroke-linecap="round"/>
+</svg>

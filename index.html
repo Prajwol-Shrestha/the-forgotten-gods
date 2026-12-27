@@ -4,12 +4,50 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Aethra: The Forgotten Gods</title>
+    <meta name="description" content="A narrative mystery in a forgotten winter village. Gather clues, question the villagers and decide what the dead are owed. A free 3D adventure that runs in your browser." />
+    <meta name="theme-color" content="#0d0f14" />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Link previews (WhatsApp, Discord, iMessage, Slack, Facebook…): need absolute URLs, see vite.config.ts -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aethra" />
+    <meta property="og:title" content="Aethra: The Forgotten Gods" />
+    <meta property="og:description" content="A narrative mystery in a forgotten winter village. Play free in your browser." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A traveller with a staff in a snowy village of log cabins at dusk, under the title Aethra: The Forgotten Gods." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Aethra: The Forgotten Gods" />
+    <meta name="twitter:description" content="A narrative mystery in a forgotten winter village. Play free in your browser." />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Aethra: The Forgotten Gods",
+        "description": "A narrative mystery in a forgotten winter village, played in the browser.",
+        "url": "%SITE_URL%/",
+        "image": "%SITE_URL%/og-image.jpg",
+        "genre": ["Adventure", "Mystery"],
+        "gamePlatform": "Web browser",
+        "playMode": "SinglePlayer",
+        "isAccessibleForFree": true
+      }
+    </script>
     <style>
       html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #0d0f14; }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="color:#e8e4da;font:16px Georgia,serif;padding:2em">Aethra: The Forgotten Gods is a 3D narrative mystery that runs in your browser. Please enable JavaScript to play.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
