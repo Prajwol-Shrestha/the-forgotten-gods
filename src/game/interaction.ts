@@ -83,6 +83,8 @@ export class InteractionSystem implements System {
     private readonly facts: Facts<typeof factRegistry>,
     /** Dynamic talk targets (NPCs). */
     private readonly talk?: { candidates(): Candidate[]; role(id: string): string; talk(id: string): void },
+    /** Puzzles and ending actions (InteractableDef.use). */
+    private readonly onUse?: (use: NonNullable<InteractableDef['use']>) => void,
   ) {}
 
   enterZone(zone: Zone): void {
@@ -124,7 +126,8 @@ export class InteractionSystem implements System {
         if (next?.startsWith('npc:')) this.game.setInteraction({ prompt: { verb: 'Talk to', label: this.talk!.role(next).replace(/^The /, 'the '), key } })
         else {
           const def = next ? (interactables as Record<string, InteractableDef>)[next]! : null
-          this.game.setInteraction({ prompt: def ? { verb: VERB[def.kind], label: def.label, key } : null })
+          const using = def && this.usable(def)
+          this.game.setInteraction({ prompt: def ? { verb: using ? def.useVerb ?? 'Use' : VERB[def.kind], label: def.label, key } : null })
         }
       }
     }
@@ -140,9 +143,15 @@ export class InteractionSystem implements System {
       return
     }
     const def = (interactables as Record<string, InteractableDef>)[id]!
+    if (def.clue) this.facts.set(`clue.${def.clue}`, true, `interact:${id}`)
+    if (this.usable(def)) {
+      this.focus = null
+      this.game.setInteraction({ prompt: null })
+      this.onUse!(def.use!)
+      return
+    }
     this.open = id
     this.player.frozen = true
-    if (def.clue) this.facts.set(`clue.${def.clue}`, true, `interact:${id}`)
     if (def.kind === 'inspect') this.rig.inspect(this.anchors.find((a) => a.id === id)!.position)
     this.game.setInteraction({ prompt: null, panel: { kind: def.kind, title: def.title, text: def.text } })
   }
@@ -153,6 +162,10 @@ export class InteractionSystem implements System {
     this.focus = null
     this.player.frozen = false
     this.game.setInteraction({ prompt: null, panel: null })
+  }
+
+  private usable(def: InteractableDef): boolean {
+    return !!def.use && !!this.onUse && (!def.useWhen || this.facts.evaluate(def.useWhen))
   }
 
   private keyName(): string {

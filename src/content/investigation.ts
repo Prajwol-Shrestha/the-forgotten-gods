@@ -51,7 +51,7 @@ export const clues = {
   hunter_pale: { type: 'testimony', title: 'Pale things from the lake', text: 'The hunter admits pale creatures come from the lake, and shy from light.' },
   child_nobody: { type: 'testimony', title: 'The child\'s "nobody"', text: 'The child carved a figure of "nobody".' },
   // Echo (resonance): fragments seen at Echo sites with the relic.
-  echo_procession: { type: 'echo', title: 'Echo: the procession', text: 'A frozen moment on the ice: the funeral procession, walking in order, as the ice gives way.' },
+  echo_procession: { type: 'echo', title: 'Echo: the procession', text: 'A frozen moment on the ice: the procession walking as the ice gives way. Their cloaks bear household marks, in order: hook, ring, cross, wave, two lines, triangle.' },
   echo_pool: { type: 'echo', title: 'Echo: the seal', text: 'A frozen moment at the deepest pool: a stone set into the water, holding something closed.' },
 } as const satisfies Record<string, ClueDef>
 
@@ -143,7 +143,12 @@ export const HINT_AFTER_FAILURES = 3
 /** Zone doors that need a conclusion (keyed by TRIG_ id). Second route: the hunter shows a hidden path (trust). */
 export const doorGates: Record<string, { when: Condition<GameFacts>; barred: string }> = {
   sanctuary: {
-    when: { any: [concluded('custodian_beneath'), { fact: 'npc.hunter_path_shown', op: '==', value: true }] },
+    when: {
+      all: [
+        { any: [concluded('custodian_beneath'), { fact: 'npc.hunter_path_shown', op: '==', value: true }] },
+        { not: { fact: 'ending', op: '==', value: 'contain' } }, // contained: the sanctuary stays sealed
+      ],
+    },
     barred: 'The door beneath the mound will not open. Who goes down there?',
   },
 }

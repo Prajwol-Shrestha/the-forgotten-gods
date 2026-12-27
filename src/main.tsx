@@ -9,6 +9,12 @@ import { AudioEngine } from './engine/audio'
 import { NotebookSystem, watchDiscoveries } from './game/investigation'
 import { NpcSystem } from './game/dialogue'
 import { EchoSystem } from './game/echo'
+import { PuzzleSystem } from './game/puzzles'
+import { epilogue } from './content/endings'
+import { markLabels, markSources } from './content/resonance'
+import type { ClueId } from './content/investigation'
+import type { FactValues } from './game/facts'
+import type { GameFacts } from './content/facts'
 import { NAME_MARKERS, type NameMarker } from './content/investigation'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
@@ -33,7 +39,11 @@ const session = new Session(game, player, assets, localStorage, import.meta.env.
 game.addSystem(session)
 const npcs = new NpcSystem(game, session.facts, player, rig)
 game.addSystem(npcs)
-const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts, npcs)
+const puzzles = new PuzzleSystem(game, session.facts, player, (ending) =>
+  game.showEpilogue({ ending, ...epilogue(ending, session.facts.snapshot() as FactValues<GameFacts>) }),
+)
+game.addSystem(puzzles)
+const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts, npcs, (use) => puzzles.open(use))
 game.addSystem(interaction)
 const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
 game.addSystem(lantern)
@@ -44,6 +54,7 @@ lantern.onReveal = (layer) => {
   session.facts.set(`name.${marker}`, true, 'lantern')
   session.facts.set('clue.lantern_names', true, 'lantern')
 }
+lantern.alwaysShow = (layer) => session.facts.get('ending') === 'funeral' && session.facts.get(`name.${layer.replace(/_name\d+$/, '') as NameMarker}`)
 game.addSystem(new NotebookSystem(game, game.input, player))
 watchDiscoveries(session.events, (text) => game.notify(text))
 game.addSystem(new SunSystem(() => player.visual.position))
@@ -57,7 +68,14 @@ const echo = new EchoSystem(game, game.input, player, session.facts, (s) => {
 })
 game.addSystem(echo)
 // The relic grants Echo the first time it is inspected (cause left open, L-51).
+// Household marks are noted when the clue that shows them is found.
 session.events.on('fact:changed', ({ key, value }) => {
+  const marks = key.startsWith('clue.') && value === true ? markSources[key.slice(5) as ClueId] : undefined
+  for (const mk of marks ?? []) {
+    if (session.facts.get(`mark.${mk}`)) continue
+    session.facts.set(`mark.${mk}`, true, key)
+    game.notify(`Household mark noted: ${markLabels[mk]}`)
+  }
   if (key === 'clue.relic' && value === true && !session.facts.get('echo.granted')) {
     session.facts.set('echo.granted', true, 'relic')
     game.notify('The relic answers your touch. Hold Q to listen for echoes.')
@@ -75,7 +93,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs, echo, puzzles } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
@@ -86,6 +104,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} facts={session.facts} saves={session} talk={npcs} />
+    <App game={game} facts={session.facts} saves={session} talk={npcs} puzzles={puzzles} />
   </StrictMode>,
 )

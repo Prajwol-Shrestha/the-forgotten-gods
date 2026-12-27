@@ -1,3 +1,4 @@
+import type { UseKind } from './puzzles'
 import type { DialogueView } from './dialogue'
 import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type DirectionalLight, type Mesh } from 'three'
 import { Disposer } from '../engine/disposer'
@@ -9,7 +10,7 @@ import { createStore, type Store } from '../ui/store'
 
 export type Mode = 'start' | 'explore' | 'paused' | Panel
 /** Notebook panels: the game pauses and the mouse is freed while one is open. */
-export type Panel = 'journal' | 'board' | 'dialogue'
+export type Panel = 'journal' | 'board' | 'dialogue' | 'puzzle' | 'epilogue'
 
 export interface HudState {
   mode: Mode
@@ -31,6 +32,10 @@ export interface HudState {
   bark: { text: string; id: number } | null
   /** Resonance strain 0..100, rounded (render/UI effects only). */
   strain: number
+  /** Open puzzle or ending action. */
+  puzzle: UseKind | null
+  /** Shown after an ending is carried out. */
+  epilogue: { ending: string; title: string; paragraphs: string[] } | null
 }
 
 /** An INT_ anchor bound to content (architecture §7). */
@@ -105,6 +110,7 @@ export interface GameApi {
   begin(): void
   openPanel(panel: Panel): void
   closePanel(): void
+  showEpilogue(epilogue: HudState['epilogue']): void
   /** Retry the last zone load after an error. */
   retry(): void
   mount(container: HTMLElement): () => void
@@ -116,7 +122,7 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null, strain: 0 })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null, strain: 0, puzzle: null, epilogue: null })
   private uiPanel: Panel | null = null
   private noticeId = 0
   readonly hud: Store<HudState> = this.hudStore
@@ -233,6 +239,15 @@ export class Game implements GameApi {
 
   setDialogue(dialogue: DialogueView | null): void {
     this.hudStore.set({ dialogue })
+  }
+
+  showEpilogue(epilogue: HudState['epilogue']): void {
+    this.hudStore.set({ epilogue })
+    if (epilogue) this.openPanel('epilogue')
+  }
+
+  setPuzzle(puzzle: UseKind | null): void {
+    this.hudStore.set({ puzzle })
   }
 
   setStrain(strain: number): void {

@@ -55,6 +55,8 @@ export class LanternSystem implements System {
 
   /** Called each frame a RAKE layer is clearly revealed (by mesh name). */
   onReveal?: (layerName: string) => void
+  /** Layers shown fully regardless of the lantern (village consequence states). */
+  alwaysShow?: (layerName: string) => boolean
 
   constructor(
     scene: Scene,
@@ -104,7 +106,7 @@ export class LanternSystem implements System {
     const on = this.spot.intensity / t.spot.intensity
     _dir.subVectors(_aim, _hand).normalize()
     for (const layer of this.layers) {
-      const goal = on * revealAmount(_hand, _dir, _centre.copy(layer.centre))
+      const goal = this.alwaysShow?.(layer.mesh.name) ? 1 : on * revealAmount(_hand, _dir, _centre.copy(layer.centre))
       layer.opacity += (goal - layer.opacity) * (1 - Math.exp(-t.reveal.fadeRate * dt))
       ;(layer.mesh.material as MeshStandardMaterial).opacity = layer.opacity
       layer.mesh.visible = layer.opacity > 0.01

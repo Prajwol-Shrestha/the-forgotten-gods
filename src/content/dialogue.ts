@@ -44,6 +44,8 @@ export interface NpcDef {
 
 const is = (fact: Key, value: boolean | number | string = true): C => ({ fact, op: '==', value })
 const atLeast = (fact: Key, value: number): C => ({ fact, op: '>=', value })
+/** After ending A or C the village gathers at the burial ground (consequence state). */
+const mourning: C = { any: [{ fact: 'ending', op: '==', value: 'break' }, { fact: 'ending', op: '==', value: 'funeral' }] }
 const bye: Choice = { text: 'Goodbye.', goto: null }
 const back = (goto: string): Choice => ({ text: 'Something else…', goto })
 
@@ -51,6 +53,7 @@ export const npcs: Record<NpcId, NpcDef> = {
   custodian: {
     role: 'The custodian',
     places: [
+      { when: mourning, at: [-13, -24.8, Math.PI] },
       { when: is('conclusion.memories_to_water'), at: [-14, -24.5, Math.PI] }, // grieving at the burial ground
       { at: [-8.6, -16.2, -Math.PI / 2] }, // in the hall
     ],
@@ -117,7 +120,8 @@ export const npcs: Record<NpcId, NpcDef> = {
 
   widow: {
     role: 'The widow',
-    places: [{ at: [11.2, 10.4, Math.PI * 0.75] }],
+    places: [
+      { when: mourning, at: [-11.4, -24.4, Math.PI] },{ at: [11.2, 10.4, Math.PI * 0.75] }],
     colors: { skin: 0xd9c8ae, cloth: 0x5d4b42 },
     entry: [{ node: 'greet' }],
     nodes: {
@@ -157,7 +161,8 @@ export const npcs: Record<NpcId, NpcDef> = {
 
   elder: {
     role: 'The elder',
-    places: [{ at: [3.5, 23.8, Math.PI] }],
+    places: [
+      { when: mourning, at: [-12.4, -23.4, Math.PI * 0.9] },{ at: [3.5, 23.8, Math.PI] }],
     colors: { skin: 0xcdbca0, cloth: 0x4a5640 },
     entry: [{ node: 'greet' }],
     nodes: {
@@ -197,7 +202,8 @@ export const npcs: Record<NpcId, NpcDef> = {
 
   hunter: {
     role: 'The hunter',
-    places: [{ at: [31.2, 21.6, Math.PI * 0.6] }],
+    places: [
+      { when: mourning, at: [-9.8, -24, Math.PI * 1.1] },{ at: [31.2, 21.6, Math.PI * 0.6] }],
     colors: { skin: 0xc9b393, cloth: 0x5a4a32 },
     entry: [{ node: 'greet' }],
     nodes: {
@@ -233,7 +239,8 @@ export const npcs: Record<NpcId, NpcDef> = {
 
   child: {
     role: 'The child',
-    places: [{ at: [4.2, 1.6, -Math.PI / 4] }],
+    places: [
+      { when: mourning, at: [-10.8, -23, Math.PI] },{ at: [4.2, 1.6, -Math.PI / 4] }],
     colors: { skin: 0xe0cfb4, cloth: 0x7a5a5a },
     scale: 0.68,
     entry: [{ node: 'greet' }],

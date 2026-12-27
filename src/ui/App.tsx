@@ -6,10 +6,12 @@ import { useStore } from './bind'
 import { Notebook } from './Notebook'
 import { SaveMenu, type Saves } from './SaveMenu'
 import { Dialogue, type Talk } from './Dialogue'
+import { Puzzle, type Puzzles } from './Puzzle'
+import { Epilogue } from './Epilogue'
 
-export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk }) {
+export function App({ game, facts, saves, talk, puzzles }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk; puzzles: Puzzles }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark, strain } = useStore(game.hud)
+  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark, strain, puzzle, epilogue } = useStore(game.hud)
   const [shownBark, setShownBark] = useState<string | null>(null)
   const [shownNotice, setShownNotice] = useState<string | null>(null)
 
@@ -45,7 +47,7 @@ export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<
           <span style={{ opacity: 0.8 }}>{loading}</span>
         </div>
       ) : (
-        mode !== 'explore' && !notebook && mode !== 'dialogue' && (
+        (mode === 'start' || mode === 'paused') && (
           <div style={{ ...overlay, cursor: 'default' }}>
           <button type="button" onClick={() => game.begin()} style={{ ...overlay, position: 'static', background: 'none', flex: 'none' }}>
             <span style={{ fontSize: 28, letterSpacing: 2 }}>AETHRA</span>
@@ -86,6 +88,20 @@ export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<
       )}
       {strain > 50 && (
         <div aria-hidden style={{ ...vignette, opacity: Math.min(1, (strain - 50) / 40), background: 'radial-gradient(ellipse at center, transparent 30%, rgba(30,40,60,0.85) 100%)' }} />
+      )}
+      {mode === 'puzzle' && puzzle && <Puzzle kind={puzzle} facts={facts} puzzles={puzzles} />}
+      {mode === 'epilogue' && epilogue && (
+        <Epilogue
+          epilogue={epilogue}
+          onWalk={() => {
+            game.showEpilogue(null)
+            game.closePanel()
+          }}
+          onRestart={() => {
+            sessionStorage.clear()
+            location.reload()
+          }}
+        />
       )}
       {mode === 'dialogue' && dialogue && <Dialogue view={dialogue} talk={talk} />}
       {mode === 'explore' && shownBark && !panel && (

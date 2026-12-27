@@ -42,11 +42,12 @@ export const strainTuning = { perUse: 32, pullUse: 18, decayPerSecond: 2.2, hold
 export const MARKS = ['ring', 'two_lines', 'hook', 'cross', 'wave', 'triangle'] as const
 export type Mark = (typeof MARKS)[number]
 export const markLabels: Record<Mark, string> = { ring: '◯ ring', two_lines: '‖ two lines', hook: 'ʃ hook', cross: '✕ cross', wave: '∿ wave', triangle: '△ triangle' }
-export const markSources: Record<string, Mark[]> = {
-  forgotten_table: ['ring', 'hook', 'wave'], // a whole family drowned
-  widow_portrait: ['two_lines'],
-  burial_blank_marker: ['cross'],
-  elder_carvings: ['triangle'],
+/** Keyed by the clue whose discovery shows the mark(s). */
+export const markSources: Partial<Record<ClueId, Mark[]>> = {
+  forgotten_home: ['ring', 'hook', 'wave'], // a whole family drowned
+  portrait: ['two_lines'],
+  blank_marker: ['cross'],
+  lineage_gaps: ['triangle'],
 }
 /** Procession order, seen in the shore Echo. */
 export const PROCESSION: readonly Mark[] = ['hook', 'ring', 'cross', 'wave', 'two_lines', 'triangle']

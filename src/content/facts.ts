@@ -1,5 +1,6 @@
 import type { FactRegistry } from '../game/facts'
 import { clues, conclusions, NAME_MARKERS } from './investigation'
+import { MARKS } from './resonance'
 
 type Flag = { readonly type: 'boolean'; readonly default: false }
 const flags = <P extends string, K extends string>(prefix: P, ids: readonly K[]) =>
@@ -14,6 +15,7 @@ export const facts = {
   ...flags('clue', Object.keys(clues) as (keyof typeof clues)[]),
   ...flags('conclusion', Object.keys(conclusions) as (keyof typeof conclusions)[]),
   ...flags('name', NAME_MARKERS),
+  ...flags('mark', MARKS),
   /** Failed board connections (hint ladder). */
   'board.failed': { type: 'number', default: 0, min: 0 },
   // NPCs (dialogue.ts): trust -3..3, support for ending C, share-or-withhold.
