@@ -16,6 +16,28 @@ import { zones, type ZoneId } from '../content/zones'
  */
 export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig, session: Session, assets: AssetCache): void {
   const gui = new GUI({ title: 'Aethra dev (`)' })
+  // Look A/B (D-54 B1): post chain on/off, SMAA, vignette, grain, exposure, fog.
+  const post = (game as unknown as { post?: { settings: Record<string, number | boolean> } }).post
+  if (post) {
+    const look = gui.addFolder('Look (B1)')
+    look.add(post.settings, 'enabled').name('post-processing')
+    look.add(post.settings, 'aa').name('SMAA')
+    look.add(post.settings, 'vignette', 0, 0.8, 0.01)
+    look.add(post.settings, 'grain', 0, 0.1, 0.005)
+    look.add(game.renderer, 'toneMappingExposure', 0.3, 2.5, 0.01).name('exposure')
+    look.close()
+  }
+  // Visual benchmark (VISUAL_FIDELITY_REVIEW §9): __bench.run() → table of GPU ms per fixed shot.
+  void import('./benchmark').then((b) =>
+    Object.assign(window, {
+      __bench: {
+        shots: b.SHOTS,
+        go: (id: keyof typeof b.SHOTS) => b.goTo(game, player, rig, id),
+        measure: (label = 'view') => b.measure(game, label),
+        run: (opts?: { label?: string; upload?: string }) => b.runBenchmark(game, player, rig, async (z) => void (await session.enter(z as never)), opts),
+      },
+    }),
+  )
   const signal = game.signal
 
   const move = gui.addFolder('Movement')

@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
+import { AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
 
 export interface RenderSettings {
   /** Cap on device pixel ratio; Retina screens would otherwise quadruple the pixels. */
@@ -9,7 +9,7 @@ export interface RenderSettings {
 export function createRenderer(settings: RenderSettings): WebGLRenderer {
   const renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
   renderer.outputColorSpace = SRGBColorSpace
-  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMapping = AgXToneMapping // D-54: no ACES hue shift; the zone grade sets the look
   renderer.shadowMap.enabled = settings.shadows
   renderer.shadowMap.type = PCFSoftShadowMap
   renderer.domElement.style.display = 'block'

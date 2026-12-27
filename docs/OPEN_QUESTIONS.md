@@ -90,3 +90,77 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-52 | **Stage 5 systems built (greybox), for review.** The clue → conclusion graph is a **[PROPOSAL]** (INVESTIGATION_MISSION1.md); please check especially: (a) the plausible-but-wrong conclusion *“The custodian is hiding a crime”*, which later conclusions overturn (it supports L-12: compassionate, not a villain); (b) the sanctuary door barred until *“the custodian goes beneath the mound”*; (c) keys J (journal) and B (board); (d) hints appear after 3 failed connections. All clue text is placeholder | INVESTIGATION_MISSION1.md, Roadmap Stage 5 |
 | D-53 | **Stages 6–8 built (greybox), for review.** All writing is placeholder paraphrasing the GDD (no new canon; NPCs are roles only). Please check: (a) each villager's conversation and whether the line variants feel right; (b) the custodian stays compassionate whether forgiven or accused (L-12); (c) Echo strain/distortion strength; (d) the six household marks are placeholder symbols (ring, two lines, hook, cross, wave, triangle) awaiting lore; (e) combat: eyeless lake-dwellers hunting by sound is a **[PROPOSAL]**; (f) the four epilogue texts; (g) CC0 textures (Poly Haven, ~11.5 MB) as the realism baseline | Roadmap Stages 6–8, public/assets/textures/CREDITS.md |
 | D-54 | **Visual direction: "grounded painterly realism" [APPROVED 2026-12-27]**, replacing D-21. Realistic construction, believable proportions, detailed materials and natural environments, with strong art direction and atmospheric lighting. Not photorealism, not an attempt at AAA production quality; The Witcher 3 and Kingdom Come are references for believability, not targets. **Phase 0 decisions:** (a) keep the WebGL renderer; priorities: HDRI lighting, tone mapping + grading, AA, sky + height fog, warm interior vs cold exterior light, baked lighting, compressed textures; no new rendering dependency without a demonstrated benefit; (b) **AO library: no for now**: evaluate built-in three.js options first; (c) benchmark **approved in four gated stages** (B1 lighting/sky/fog/grade, B2 one longhouse, B3 snow/trees/rocks/props, B4 traveller + full evaluation); visuals and performance are reported after each stage, and the next starts only after your review; (d) the benchmark must prove a **repeatable** pipeline (a whole village at the same standard and budget), not one showpiece; (e) quality tiers stay **provisional** until O-01 is verified; (f) **no full environment rebuild** until you review the benchmark results | VISUAL_FIDELITY_REVIEW.md §0.1, §9 |
+
+---
+
+## 2. Approved candidates
+
+| # | Item | Notes |
+|---|---|---|
+| C-01 | **Vite** (build tool) | Used in the Stage 2 test; confirmed by its results |
+| C-02 | **Vitest** (tests) | Used for deterministic simulation tests in Stage 2 |
+
+---
+
+## 3. Under investigation
+
+| # | Item | Status | How it gets decided |
+|---|---|---|---|
+| I-01 | **Collision approach** (Rapier needed?) | **Test APPROVED** (D-42). Expectation: no physics engine needed | Stage 2a: Octree + Capsule → three-mesh-bvh → Rapier only if both fail. **Movement feel is the priority**, not only technical correctness |
+| I-02 | **Ink** | Not committed; typed TS dialogue data planned | Revisit if dialogue exceeds ~10k words, branches deeply, or a non-programmer writer joins |
+| I-03 | Naming system consistency | Nythvale system drafted (`LORE_PROPOSALS.md` §8) | Check against rough sound profiles for all five regions |
+
+---
+
+## 4. Proposals awaiting approval
+
+### 4.1 Lore proposals
+| ID | Proposal |
+|---|---|
+| L-03 | Early winter, partly frozen lake |
+| L-14 | Six drowned |
+| L-15 | The forgetting spreads through connected water (basis of the Contain ending and the sluice puzzle) |
+| L-22 | Sanctuary architecture details |
+| L-41a | Lake-dweller appearance and sound-drawn behaviour |
+| L-42–L-44 | Creature evidence, non-hostile small ones, reactions to the ending |
+| L-54a | Echoes come from the memories given to the water (implied, not stated) |
+| L-66 | Held-name tradition (liked; stays a proposal until I-03) |
+
+### 4.2 Design proposals (non-lore)
+| Item | Where |
+|---|---|
+| Time budget (~50% exploring, conversation ≤ 10–15%) | GDD §1 |
+| Lantern raking-light mechanic | GDD §8.3 |
+| Echo as frozen tableaux | GDD §16 |
+| Three puzzles; marks kept separate from names | GDD §10, systems §14 |
+| Combat avoidance through sound and lantern light | GDD §11 |
+| Slice size: 45–60 min, 2 zones, 4 interiors, 5 NPCs, ~2,000 words of dialogue | Vertical slice §2 |
+
+---
+
+## 5. Open (needs information from you)
+
+| # | Question | Why it matters |
+|---|---|---|
+| O-01 | **Your Mac's exact model** (Apple menu → About This Mac: model, year, and the graphics line under More Info / System Report → Graphics/Displays) | Sets the reference device and performance tiers. **Not locked.** Until confirmed, budgets target Intel Mac integrated graphics (the weaker case). Note: a hardware query from this session reported a MacBook Air M1. I'm not assuming you have two machines; your check settles it |
+| O-01 (update 2026-12-27) | **Detected on the development machine:** MacBook Air (MacBookAir10,1), Apple M1, **7-core GPU**, 8 GB, 2560×1600 Retina; Chrome 156 via ANGLE/Metal. B1 benchmark numbers were measured on it. **Please confirm whether this is the reference device.** Tiers stay provisional until you do (D-54 e) | Confirming it turns the provisional Medium tier into the measured baseline |
+
+---
+
+## 6. Deferred (no action needed)
+
+Hosting (itch.io likely; the repo is now public on GitHub), mobile, voice acting, translation, protagonist name and appearance, more regions, whether the deep mysteries are ever answered.
+
+---
+
+## 7. Lore tensions
+
+| # | Item | Resolution |
+|---|---|---|
+| E1 | "Priest" vs. Nythvale institutions | Burial custodian (D-08) |
+| E2 | Supernatural abilities vs. an ordinary protagonist | Relic-based Echo, cause open (D-16) |
+| E3 | Hostile entity vs. "the Hollow is no boss" | Lake-dwellers (D-14, D-30) |
+| E4 | Local resolution without answering canon mysteries | D-10, D-11 |
+| E5 | "Carry the memories" made the protagonist central | Replaced by the Unfinished Funeral (D-27) |
+
+No contradiction between the brief and the Lore Bible remains open.

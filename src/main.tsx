@@ -4,6 +4,9 @@ import { CameraRig } from './game/camera'
 import { InteractionSystem } from './game/interaction'
 import { LanternSystem } from './game/lantern'
 import { SunSystem } from './game/sun'
+import { installHeightFog } from './engine/heightFog'
+import { PostPipeline } from './engine/post'
+import { LookSystem } from './game/look'
 import { AudioSystem } from './game/audioSystem'
 import { AudioEngine } from './engine/audio'
 import { NotebookSystem, watchDiscoveries } from './game/investigation'
@@ -28,7 +31,12 @@ import { BINDINGS_KEY, parseBindings } from './engine/bindings'
 import { App } from './ui/App'
 
 // The game runtime is created outside React, so StrictMode can't create two loops.
+installHeightFog() // before any material compiles
 const game = new Game({ maxPixelRatio: 1, shadows: true })
+const post = new PostPipeline(game.renderer, game.scene, game.camera)
+game.post = post
+const look = new LookSystem(game, post)
+game.addSystem(look)
 const saved = parseBindings(localStorage.getItem(BINDINGS_KEY))
 game.input.bindings = saved.bindings
 for (const w of saved.warnings) console.warn(`[settings] ${w}`)
@@ -105,7 +113,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs, echo, puzzles, combat, settings } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs, echo, puzzles, combat, settings, post, look } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))

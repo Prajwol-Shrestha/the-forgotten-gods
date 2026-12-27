@@ -322,9 +322,26 @@ export class Game implements GameApi {
     for (const s of this.systems) s.update?.(dt)
   }
 
+  /** One full frame (systems + render), for dev benchmarks. */
+  renderOnce(): void {
+    for (const s of this.systems) s.render?.(1, 1 / 60)
+    this.present()
+  }
+
+  /** Post-processing (D-54 B1); without it the scene renders straight to the screen. */
+  post: { render(time: number): void } | null = null
+  private presentTime = 0
+
+  /** Puts the scene on screen. */
+  private present(): void {
+    this.presentTime += 1 / 60
+    if (this.post) this.post.render(this.presentTime)
+    else this.renderer.render(this.scene, this.camera)
+  }
+
   private draw(alpha: number, frameTime: number): void {
     for (const s of this.systems) s.render?.(alpha, frameTime)
-    this.renderer.render(this.scene, this.camera)
+    this.present()
     // Drop unconsumed presses only once a simulation step has had the chance to read them
     // (at 120 Hz, half the frames run no step).
     if (this.loop.lastSteps > 0) this.input.endFrame()

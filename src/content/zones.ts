@@ -1,5 +1,30 @@
 import type { Ambience } from '../engine/audio'
+import type { Grade } from '../engine/grade'
+import type { SkySettings } from '../engine/sky'
 import { interactablesIn } from './interactables'
+
+/**
+ * A zone's look (D-54 B1): lighting, sky, fog and grade as data, so every zone and
+ * every future building uses the same pipeline with its own settings. Colours are sRGB hex.
+ */
+export interface ZoneLook {
+  /** Image-based lighting: file under public/assets/hdri (without .hdr), strength, yaw. */
+  hdri?: { file: string; intensity: number; rotationDeg: number }
+  /** Multiplier for the zone's hemisphere fill (0 when IBL replaces it). */
+  hemi: number
+  /** Tone-mapping exposure (AgX). */
+  exposure: number
+  sun?: { color: number; intensity: number; elevationDeg: number; azimuthDeg: number }
+  sky?: SkySettings
+  /** Height fog (density per m, falloff per m) or plain linear fog (near/far). */
+  fog: { color: number; density: number; falloff: number } | { color: number; near: number; far: number }
+  grade: Grade
+  /** Pooled warm lights placed in the nearest interior volumes (hearth/lamp glow). */
+  warmLights?: { count: number; color: number; intensity: number; distance: number }
+  /** Sky-light strength inside interior volumes, relative to outside (no baked occlusion yet). */
+  interiorEnv?: number
+  post: { vignette: number; grain: number }
+}
 
 /** Zone catalogue: file, environment and the content the level must match. */
 export interface ZoneDef {
@@ -16,6 +41,8 @@ export interface ZoneDef {
     ambience?: Ambience
     interiorAmbience?: Ambience
   }
+  /** Rendering look; zones without one keep the legacy hemisphere + linear fog. */
+  look?: ZoneLook
 }
 
 export const zones = {
@@ -29,12 +56,51 @@ export const zones = {
     file: 'assets/zones/village.glb',
     interactables: interactablesIn('village'),
     environment: { background: 0x6e7c90, fog: [30, 140], ambience: 'wind', interiorAmbience: 'interior' },
+    /** Winter dusk: low sun in the south-west, cold blue snow and sky, amber interiors. */
+    look: {
+      hdri: { file: 'rural_winter_roadside_1k', intensity: 0.32, rotationDeg: 0 },
+      hemi: 0,
+      exposure: 1.0,
+      sun: { color: 0xffc89a, intensity: 4.2, elevationDeg: 19, azimuthDeg: 235 },
+      sky: { zenith: 0x2b3a55, horizon: 0x9aa8bd, ground: 0x5d6673, sunGlow: 0xffb27a, sunGlowIntensity: 1.6, clouds: 0.5 },
+      fog: { color: 0x8e9cb2, density: 0.0065, falloff: 0.08 },
+      grade: {
+        lift: [0.0, 0.004, 0.014],
+        gamma: [0.97, 1, 1.03],
+        gain: [1.03, 1, 0.96],
+        contrast: 1.14,
+        saturation: 0.95,
+        shadowTint: [0.4, 0.47, 0.62],
+        highlightTint: [0.62, 0.53, 0.42],
+        splitStrength: 0.16,
+      },
+      warmLights: { count: 2, color: 0xff9a4a, intensity: 9, distance: 9 },
+      interiorEnv: 0.3,
+      post: { vignette: 0.28, grain: 0.025 },
+    },
   },
   /** Zone B (Stage 4 greybox; docs/LEVEL_SANCTUARY.md). Under the burial mound. */
   sanctuary: {
     file: 'assets/zones/sanctuary.glb',
     interactables: interactablesIn('sanctuary'),
     environment: { background: 0x0b0c0e, fog: [8, 45], interior: true, ambience: 'cave' },
+    /** Under the mound: cold teal pool light, no sky. */
+    look: {
+      hemi: 1,
+      exposure: 1.05,
+      fog: { color: 0x0b0d10, near: 8, far: 45 },
+      grade: {
+        lift: [0.01, 0.018, 0.022],
+        gamma: [0.97, 1, 1.02],
+        gain: [0.96, 1.01, 1.03],
+        contrast: 1.1,
+        saturation: 0.8,
+        shadowTint: [0.38, 0.5, 0.55],
+        highlightTint: [0.52, 0.56, 0.55],
+        splitStrength: 0.18,
+      },
+      post: { vignette: 0.35, grain: 0.03 },
+    },
   },
 } as const satisfies Record<string, ZoneDef>
 
