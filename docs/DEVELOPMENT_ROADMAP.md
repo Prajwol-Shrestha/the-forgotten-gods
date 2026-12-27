@@ -87,6 +87,13 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - Save/load (snapshot, slots, versioning, export) — now, because facts exist.
 - Slice evidence/deduction content in greybox; **paper/greybox playtest the mystery.**
 
+**Progress (branch `stage-5-investigation`, stacked on Stage 4):**
+- [x] Clues (23), conclusions (9, each ≥ 2 routes, one plausible-but-wrong), recording from inspect/read and the lantern. Graph: `INVESTIGATION_MISSION1.md` **[PROPOSAL]**.
+- [x] Evidence board (B), journal (J) with questions/clues, hint ladder, discovery notices.
+- [x] Quest derived from facts; sanctuary door gated on a conclusion; ending availability conditions (GDD §17.4) with tests.
+- [x] Save/load menu: slots, autosave at doors, export/import (versioning and migrations existed since Stage 3).
+- [ ] **Needs you:** greybox playtest of the mystery (gate). Journal People/Places tabs wait for NPCs (Stage 6).
+
 **Depends on:** Stage 4 (interaction), Stage 3 (facts).
 **Gate:** testers solve the mystery in greybox with placeholder text; ≥ 70% can explain the truth.
 **Risks:** **design risk** — mystery too hard/easy; board UX clunky. Iterate here, it's cheap now.
