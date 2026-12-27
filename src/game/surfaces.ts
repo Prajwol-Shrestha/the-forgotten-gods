@@ -83,7 +83,7 @@ export function surfaceMaterial(source: MeshStandardMaterial): Material | null {
     uniforms.tRough.value = s.rough
     m.defines = { ...m.defines, TRIPLANAR_READY: '' }
     m.needsUpdate = true
-  })
+  }, () => {}) // missing texture: keep the flat tint
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader

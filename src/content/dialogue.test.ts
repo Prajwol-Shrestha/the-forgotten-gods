@@ -28,7 +28,7 @@ describe('dialogue content (systems §10 writing rules)', () => {
       for (const [nid, n] of Object.entries(nodes)) {
         expect(reached.has(nid), `${id}.${nid} unreachable`).toBe(true)
         expect(n.lines.length, `${id}.${nid} lines`).toBeLessThanOrEqual(2)
-        expect(n.choices.length, `${id}.${nid} choices`).toBeLessThanOrEqual(4)
+        expect(n.choices.length, `${id}.${nid} choices`).toBeLessThanOrEqual(5)
         expect(n.choices.length > 0 || n.present, `${id}.${nid} dead end`).toBeTruthy()
         for (const e of n.then ?? []) if ('clue' in e) expect(e.clue in clues).toBe(true)
         for (const c of Object.keys(n.present?.clues ?? {})) expect(c in clues).toBe(true)

@@ -108,6 +108,18 @@ export function App({
             />
           )
         )}
+        {mode === "explore" && !panel && (
+          <dl style={controls} aria-label="Controls">
+            {CONTROLS.map(([k, v]) => (
+              <div key={k} style={{ display: "contents" }}>
+                <dt style={{ textAlign: "right" }}>
+                  <kbd style={kbd}>{k}</kbd>
+                </dt>
+                <dd style={{ margin: 0 }}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {mode === "explore" && prompt && !panel && (
           <div style={promptStyle} aria-live="polite">
             <kbd style={kbd}>{prompt.key}</kbd> {prompt.verb} {prompt.label}
@@ -378,6 +390,36 @@ const noticeStyle: React.CSSProperties = {
   borderRadius: 3,
   pointerEvents: "none",
   zIndex: 15,
+};
+
+const CONTROLS: [string, string][] = [
+  ["WASD", "Move"],
+  ["Shift", "Run"],
+  ["E", "Interact / talk"],
+  ["F", "Lantern"],
+  ["Q", "Echo (hold)"],
+  ["J", "Journal"],
+  ["B", "Evidence board"],
+  ["LMB / RMB", "Light / heavy strike"],
+  ["Space", "Dodge"],
+  ["Esc", "Pause"],
+];
+
+const controls: React.CSSProperties = {
+  position: "absolute",
+  top: 14,
+  right: 14,
+  margin: 0,
+  display: "grid",
+  gridTemplateColumns: "auto auto",
+  gap: "3px 8px",
+  alignItems: "center",
+  padding: "8px 10px",
+  font: "12px Georgia, serif",
+  color: "#e8e4da",
+  background: "rgba(10,12,18,0.45)",
+  opacity: 0.75,
+  pointerEvents: "none",
 };
 
 const hint: React.CSSProperties = {
