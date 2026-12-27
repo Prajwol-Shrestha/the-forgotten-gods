@@ -1,4 +1,4 @@
-import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Mesh } from 'three'
+import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type DirectionalLight, type Mesh } from 'three'
 import { Disposer } from '../engine/disposer'
 import { Input } from '../engine/input'
 import type { CollisionWorld } from '../engine/collision'
@@ -65,6 +65,8 @@ export interface Zone {
   interactables: InteractableAnchor[]
   /** RAKE meshes: detail revealed only by the raised lantern. */
   rakeLayers: Mesh[]
+  /** Outdoor sun; positioned each frame by SunSystem. */
+  sun?: DirectionalLight
   fog?: Fog
   background?: Color
 }

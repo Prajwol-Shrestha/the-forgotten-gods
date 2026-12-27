@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { CameraRig } from './game/camera'
 import { InteractionSystem } from './game/interaction'
 import { LanternSystem } from './game/lantern'
+import { SunSystem } from './game/sun'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
@@ -28,6 +29,7 @@ const interaction = new InteractionSystem(game, game.input, game.camera, player,
 game.addSystem(interaction)
 const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
 game.addSystem(lantern)
+game.addSystem(new SunSystem(() => player.visual.position))
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.
 loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)

@@ -20,6 +20,7 @@ import { zones, type ZoneDef, type ZoneId } from '../content/zones'
 import type { AssetCache } from '../engine/assets'
 import { CollisionWorld, markCollision } from '../engine/collision'
 import { formatIssue, nodesFromGltf, PREFIXES, validateLevel, type LevelIssue } from '../engine/level'
+import { SUN } from './sun'
 import type { CameraVolume, InteractableAnchor, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
 
 /**
@@ -120,13 +121,13 @@ export function zoneBuilder(
     const interior = def.environment.interior === true
     const hemi = new HemisphereLight(0xc9d8e8, 0x5a5040, interior ? 1.6 : 1.1)
     root.add(hemi)
+    // Shadow box follows the traveller (SunSystem, sun.ts).
     const sun = new DirectionalLight(0xfff1dc, 2.2)
-    // ponytail: one fixed shadow frustum over the whole zone (blurry at ~7 cm/texel);
-    // a sun that follows the traveller comes with the Stage 4 lighting work.
-    sun.position.set(54, 90, 36)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
-    Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 230 })
+    sun.shadow.mapSize.set(SUN.mapSize, SUN.mapSize)
+    const e = SUN.extent
+    Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: SUN.distance * 2 })
+    sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.bias = -0.0004
     if (!interior) {
       root.add(sun, sun.target)
@@ -145,6 +146,7 @@ export function zoneBuilder(
       triggers,
       interactables,
       rakeLayers,
+      sun: interior ? undefined : sun,
       fog: new Fog(def.environment.background, ...def.environment.fog),
       background: new Color(def.environment.background),
     }
