@@ -45,6 +45,30 @@ Per Lore Bible §7.4 and §15:
 - **Light:** low winter sun, long shadows, early dusk; interiors lit by fire; the sanctuary lit by cold reflected light from pools.
 - **Contrast:** the village is lived-in and warm; wrongness is *specific* (a blank grave, a painted-over face), not a grimy filter.
 
+### 1.2a The other regions: distinct, not reskinned winter (D-55)
+
+Morhal's winter is only the opening setting. Each region gets its own architecture kit, materials, vegetation, wildlife, weather, lighting look and soundscape; nothing below is reused wholesale from Nythvale:
+
+| Region | Environment | Architecture | Light / weather | Soundscape |
+|---|---|---|---|---|
+| **Nythvale** | Snowy northern forests, frozen lakes, burial settlements | Timber halls, log houses, stone footings, mounds | Low winter sun, cold blue, amber interiors, snow | Wind, pines, ice, hearths |
+| **Verdant Reach** | Dense forests, ancient ruins, green wilderness | Overgrown ruins, wood-and-wattle | Dappled green canopy light, mist, rain | Birds, insects, leaves, streams |
+| **Ashen Peaks** | Mountains, rocky terrain, mines | Fortified stone cities, mine works | Hard thin-air light, high wind, ash/dust | Wind on rock, echoes, forges, picks |
+| **Thalassar** | Coast, harbours, sea cliffs | Maritime cities, piers, warehouses | Bright salt haze, storms | Surf, gulls, rigging, bells |
+| **Solmere** | River valleys | Sandstone, monumental temples | Warm high sun, heat haze, golden dusk | River, reeds, wind in stone courts |
+
+The descriptions above come from the established region list. Specific colour, weather and sound choices beyond them are **[PROPOSAL]** until each region's art test. The travel order and region-to-act mapping stay open (campaign structure).
+
+**What the benchmark standardises (all regions):**
+- PBR material rules and texel density
+- the modular building-kit method
+- terrain and vegetation pipeline
+- LOD and draw-call budgets
+- the lighting pipeline (HDRI + sun + sky + height fog + grade LUT as per-zone data)
+- audio loudness and naming
+
+**What it does not standardise:** palettes, HDRIs, grade, materials, plants, buildings, weather, sound sources.
+
 ### 1.3 Visual language for gameplay
 
 - **Interactables:** subtle rim highlight only within range; never glowing sparkles everywhere.
@@ -175,4 +199,5 @@ Rules:
 - **Music:** sparse, modal, acoustic instruments plausible for a northern frontier culture (strings, low winds, frame drum, voice without words) — but avoid direct pastiche of real cultural music.
 - **Echo sound:** reversed, underwater-filtered textures.
 - **Telegraph sound:** consistent, learnable.
-- Formats: Ogg Opus + AAC/M4A fallback; ambience loops streamed, SFX decoded into buffers.
+- Formats: ~~Ogg Opus + AAC/M4A fallback~~ MP3 (universal; D-56); ambience loops streamed, SFX decoded into buffers.
+- **Sourcing (D-56):** recorded, licence-checked audio only (CC0 today); no synthesised placeholders shipped. Ledger: `public/assets/audio/CREDITS.md`. Pipeline: `docs/AUDIO_PIPELINE.md`.

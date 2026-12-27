@@ -151,6 +151,10 @@ export class CombatSystem implements System {
   private zone: Zone | null = null
   private token: Enemy | null = null
   private danger = 0
+  /** True while enemies are active (music tension cue). */
+  get inDanger(): boolean {
+    return this.danger > 0
+  }
 
   constructor(
     private readonly game: Game,
@@ -204,8 +208,8 @@ export class CombatSystem implements System {
     }
     const f = this.fighter
     if (!this.player.frozen) {
-      if (this.input.consumePress('light')) f.tryAttack('light') && this.audio.footstep('wood', 0.3)
-      if (this.input.consumePress('heavy')) f.tryAttack('heavy')
+      if (this.input.consumePress('light') && f.tryAttack('light')) this.audio.play('swing')
+      if (this.input.consumePress('heavy') && f.tryAttack('heavy')) this.audio.play('swing.heavy')
       if (this.input.consumePress('dodge') && f.tryDodge()) this.player.dodge(combatTuning.dodge.duration)
     }
     this.player.attacking = f.phase === 'windup' || f.phase === 'active'
@@ -257,7 +261,7 @@ export class CombatSystem implements System {
     }
     if (landed) {
       this.hitStop = combatTuning.hitStop
-      this.audio.footstep('stone', 1)
+      this.audio.play('hit')
     }
     if (this.enemies.length && this.enemies.every((e) => e.state === 'dead')) {
       this.facts.set('combat.nest_cleared', true, 'combat')
@@ -291,7 +295,7 @@ export class CombatSystem implements System {
           if (dist < t.reach && (!this.token || this.token === e)) {
             this.token = e
             this.set(e, 'telegraph')
-            this.audio.footstep('ice', 1)
+            this.audio.play('creak', 1.4) // telegraph: the dweller's ice-creak warning
             break
           }
           if (dist > t.reach * 0.8) move = { x: _to.x / dist, z: _to.z / dist, run: false }

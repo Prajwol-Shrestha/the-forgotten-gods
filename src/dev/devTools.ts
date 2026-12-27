@@ -111,7 +111,7 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
   if (audio) {
     const af = gui.addFolder('Audio')
     const vols = { ...audioTuning.volumes }
-    for (const bus of ['master', 'ambience', 'sfx'] as const) af.add(vols, bus, 0, 1, 0.01).onChange((v: number) => audio.setVolume(bus, v))
+    for (const bus of ['master', 'ambience', 'sfx', 'music'] as const) af.add(vols, bus, 0, 1, 0.01).onChange((v: number) => audio.setVolume(bus, v))
     af.close()
   }
   const zf = gui.addFolder('Zones')

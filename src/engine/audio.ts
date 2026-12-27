@@ -1,25 +1,154 @@
 /**
- * Audio engine v1 (architecture §15): buses and procedural placeholder sounds.
- * Everything is synthesised (noise + filters), so the greybox has sound without
- * asset downloads; recorded/licensed audio replaces these in the audio pass.
+ * Audio engine v2 (D-56): native Web Audio, sourced recordings only.
  *
- * The AudioContext is created on the first user gesture (browsers require it).
+ * - Buses: master → (muffle low-pass) → out; ambience, sfx, music feed master.
+ * - Short sounds (footsteps, foley, combat, UI): decoded AudioBuffers, cached,
+ *   variants drawn from a shuffle bag (no immediate repeats) with pitch/gain jitter.
+ * - Long loops (ambience beds, music): streamed through <audio> elements, so a
+ *   75 s stereo bed costs a few hundred kB instead of ~26 MB decoded. Beds loop
+ *   by crossfading two elements, which is gapless whatever the codec's padding.
+ * - Spatial loops (hearths): decoded buffer → PannerNode (inverse distance), the
+ *   listener follows the camera.
+ * - The AudioContext starts on the first user gesture (autoplay policy).
  */
+import { AMBIENCE_LAYERS, EMITTERS, MUSIC, SOUNDS, type MusicId, type SoundId } from '../content/audio'
+
 export type Surface = 'snow' | 'wood' | 'stone' | 'ice'
 export type Ambience = 'wind' | 'interior' | 'cave' | 'lake' | 'silence'
 export const AMBIENCES: readonly Ambience[] = ['wind', 'interior', 'cave', 'lake', 'silence']
+export type BusName = 'master' | 'ambience' | 'sfx' | 'music'
 
 export const audioTuning = {
-  volumes: { master: 0.8, ambience: 0.55, sfx: 0.7, music: 0.5 },
-  crossfadeSeconds: 1.8,
+  volumes: { master: 0.8, ambience: 0.6, sfx: 0.75, music: 0.45 } as Record<BusName, number>,
+  crossfadeSeconds: 2.5,
+  /** Seconds of overlap when a streamed bed wraps around. */
+  loopOverlap: 2,
+  musicFade: 4,
 }
 
-/** Per-surface footstep recipe: band-pass centre (Hz), Q, decay (s), level, plus optional low thump. */
-export const FOOTSTEPS: Record<Surface, { freq: number; q: number; decay: number; level: number; thump?: number }> = {
-  snow: { freq: 900, q: 0.7, decay: 0.16, level: 0.5 },
-  wood: { freq: 450, q: 1.2, decay: 0.09, level: 0.55, thump: 110 },
-  stone: { freq: 2400, q: 1.5, decay: 0.05, level: 0.45, thump: 160 },
-  ice: { freq: 3800, q: 3.0, decay: 0.07, level: 0.4 },
+const BASE = `${import.meta.env.BASE_URL}assets/audio/`
+
+/** Picks indices 0..n-1 in shuffled rounds, never the same index twice in a row. */
+export class ShuffleBag {
+  private bag: number[] = []
+  private last = -1
+  constructor(
+    private readonly n: number,
+    private readonly random: () => number = Math.random,
+  ) {}
+  next(): number {
+    if (this.n <= 1) return 0
+    if (!this.bag.length) {
+      this.bag = Array.from({ length: this.n }, (_, i) => i)
+      for (let i = this.bag.length - 1; i > 0; i--) {
+        const j = Math.floor(this.random() * (i + 1))
+        ;[this.bag[i], this.bag[j]] = [this.bag[j]!, this.bag[i]!]
+      }
+      // pop() takes from the end: don't let a new round start with the last pick.
+      if (this.bag[this.bag.length - 1] === this.last) this.bag.unshift(this.bag.pop()!)
+    }
+    return (this.last = this.bag.pop()!)
+  }
+}
+
+/** A streamed loop: two <audio> elements crossfading at the wrap point. */
+class StreamLoop {
+  private readonly els: HTMLAudioElement[]
+  private readonly gains: GainNode[]
+  private readonly sources: MediaElementAudioSourceNode[]
+  readonly out: GainNode
+  private active = 0
+  private wrapping = false
+  private wrapTimer: ReturnType<typeof setTimeout> | null = null
+
+  constructor(
+    private readonly ctx: AudioContext,
+    file: string,
+    dest: AudioNode,
+    readonly loop = true,
+  ) {
+    this.out = ctx.createGain()
+    this.out.gain.value = 0
+    this.out.connect(dest)
+    this.els = [0, 1].map(() => {
+      const el = new Audio(BASE + file)
+      el.preload = 'auto'
+      return el
+    })
+    this.gains = this.els.map(() => ctx.createGain())
+    this.sources = this.els.map((el, i) => {
+      const src = ctx.createMediaElementSource(el)
+      src.connect(this.gains[i]!).connect(this.out)
+      return src
+    })
+  }
+
+  get ended(): boolean {
+    return this.els.every((e) => e.paused)
+  }
+
+  start(randomOffset = true): void {
+    const el = this.els[this.active]!
+    this.gains[this.active]!.gain.value = 1
+    const begin = () => {
+      if (randomOffset && Number.isFinite(el.duration)) el.currentTime = Math.random() * Math.max(0, el.duration - 10)
+      void el.play().catch(() => {})
+    }
+    if (el.readyState >= 1) begin()
+    else el.addEventListener('loadedmetadata', begin, { once: true })
+  }
+
+  fade(to: number, seconds: number): void {
+    const g = this.out.gain
+    g.cancelScheduledValues(this.ctx.currentTime)
+    g.setTargetAtTime(to, this.ctx.currentTime, Math.max(0.01, seconds / 3))
+  }
+
+  /** Call a few times a second: handles the crossfaded wrap. */
+  tick(): void {
+    if (!this.loop || this.wrapping) return
+    const el = this.els[this.active]!
+    if (el.paused || !Number.isFinite(el.duration)) return
+    const ov = audioTuning.loopOverlap
+    if (el.duration - el.currentTime > ov) return
+    this.wrapping = true
+    const prev = this.active
+    const next = 1 - prev
+    const now = this.ctx.currentTime
+    const nel = this.els[next]!
+    nel.currentTime = 0
+    void nel.play().catch(() => {})
+    this.gains[next]!.gain.setValueAtTime(0, now)
+    this.gains[next]!.gain.linearRampToValueAtTime(1, now + ov)
+    this.gains[prev]!.gain.setValueAtTime(1, now)
+    this.gains[prev]!.gain.linearRampToValueAtTime(0, now + ov)
+    this.active = next
+    this.wrapTimer = setTimeout(() => {
+      this.els[prev]!.pause()
+      this.wrapping = false
+    }, ov * 1000 + 100)
+  }
+
+  dispose(): void {
+    if (this.wrapTimer) clearTimeout(this.wrapTimer)
+    for (const el of this.els) el.pause()
+    for (const s of this.sources) s.disconnect()
+    this.out.disconnect()
+    for (const el of this.els) {
+      el.removeAttribute('src')
+      el.load()
+    }
+  }
+}
+
+export interface Emitter {
+  setPosition(x: number, y: number, z: number): void
+  stop(): void
+}
+
+interface EmitterNode {
+  src: AudioBufferSourceNode
+  panner: PannerNode
 }
 
 export class AudioEngine {
@@ -27,88 +156,243 @@ export class AudioEngine {
   private muffleFilter: BiquadFilterNode | null = null
   private master!: GainNode
   readonly buses = {} as Record<'ambience' | 'sfx' | 'music', GainNode>
-  private noise!: AudioBuffer
-  private layers = new Map<Ambience, GainNode>()
+  private readonly buffers = new Map<string, Promise<AudioBuffer | null>>()
+  private readonly bags = new Map<SoundId, ShuffleBag>()
+  private readonly beds = new Map<Ambience, StreamLoop[]>()
   private current: Ambience = 'silence'
-  private dripTimer: ReturnType<typeof setTimeout> | null = null
-  private creakTimer: ReturnType<typeof setTimeout> | null = null
+  private music: { id: MusicId; loop: StreamLoop; started: boolean } | null = null
+  private musicWanted: MusicId | null = null
+  private musicRestUntil = 0
+  private readonly emitters = new Set<EmitterNode>()
+  private tickTimer: ReturnType<typeof setInterval> | null = null
 
   get started(): boolean {
     return this.ctx !== null
-  }
-
-  /** Call from a user gesture (click to begin). Safe to call repeatedly. */
-  resume(): void {
-    if (!this.ctx) this.build()
-    void this.ctx!.resume()
-  }
-
-  setVolume(bus: 'master' | 'ambience' | 'sfx' | 'music', value: number): void {
-    audioTuning.volumes[bus] = value
-    if (!this.ctx) return
-    ;(bus === 'master' ? this.master : this.buses[bus]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05)
-  }
-
-  /** 0 = clear, 1 = heavily muffled (strain, render-only). */
-  setMuffle(amount: number): void {
-    if (!this.ctx || !this.muffleFilter) return
-    this.muffleFilter.frequency.setTargetAtTime(20000 * Math.pow(0.03, Math.min(1, Math.max(0, amount))), this.ctx.currentTime, 0.1)
-  }
-
-  /** Crossfades to an ambience bed. */
-  setAmbience(name: Ambience): void {
-    if (name === this.current) return
-    this.current = name
-    if (!this.ctx) return
-    const now = this.ctx.currentTime
-    const tc = audioTuning.crossfadeSeconds / 3
-    for (const [layer, gain] of this.layers) gain.gain.setTargetAtTime(layer === name ? 1 : 0, now, tc)
   }
 
   get ambience(): Ambience {
     return this.current
   }
 
-  /** One footstep on `surface`; `intensity` 0..1 (walk ≈ 0.6, run = 1). */
-  footstep(surface: Surface, intensity = 0.7): void {
+  /** Number of live spatial loops (leak checks). */
+  get emitterCount(): number {
+    return this.emitters.size
+  }
+
+  /** Call from a user gesture. Safe to call repeatedly. */
+  resume(): void {
+    if (!this.ctx) this.build()
+    void this.ctx!.resume()
+  }
+
+  setVolume(bus: BusName, value: number): void {
+    audioTuning.volumes[bus] = value
+    if (!this.ctx) return
+    ;(bus === 'master' ? this.master : this.buses[bus]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05)
+  }
+
+  /** 0 = clear, 1 = heavily muffled (Echo strain, render-only). */
+  setMuffle(amount: number): void {
+    if (!this.ctx || !this.muffleFilter) return
+    this.muffleFilter.frequency.setTargetAtTime(20000 * Math.pow(0.03, Math.min(1, Math.max(0, amount))), this.ctx.currentTime, 0.1)
+  }
+
+  /** Crossfades to an ambience's layers (streams start on demand, are released when faded out). */
+  setAmbience(name: Ambience): void {
+    if (name === this.current && this.beds.has(name)) return
+    this.current = name
     const ctx = this.ctx
     if (!ctx) return
-    const r = FOOTSTEPS[surface]
-    const now = ctx.currentTime
-    const vary = 0.85 + Math.random() * 0.3
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.playbackRate.value = vary
-    const band = ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.frequency.value = r.freq * vary
-    band.Q.value = r.q
-    const env = ctx.createGain()
-    const peak = r.level * intensity
-    env.gain.setValueAtTime(0, now)
-    env.gain.linearRampToValueAtTime(peak, now + 0.008)
-    env.gain.exponentialRampToValueAtTime(0.0001, now + r.decay * (0.8 + intensity * 0.4))
-    src.connect(band).connect(env).connect(this.buses.sfx)
-    src.start(now, Math.random() * 1.5)
-    src.stop(now + r.decay * 1.4 + 0.02)
-    if (r.thump) {
-      const osc = ctx.createOscillator()
-      osc.frequency.setValueAtTime(r.thump * vary, now)
-      osc.frequency.exponentialRampToValueAtTime(r.thump * 0.5, now + 0.08)
+    const xf = audioTuning.crossfadeSeconds
+    for (const [amb, loops] of this.beds) {
+      if (amb === name) continue
+      for (const l of loops) l.fade(0, xf)
+      setTimeout(() => {
+        if (this.current !== amb && this.beds.get(amb) === loops) {
+          for (const l of loops) l.dispose()
+          this.beds.delete(amb)
+        }
+      }, xf * 1000 + 500)
+    }
+    const existing = this.beds.get(name)
+    if (existing) {
+      existing.forEach((l, i) => l.fade(AMBIENCE_LAYERS[name][i]!.volume, xf))
+      return
+    }
+    const loops = AMBIENCE_LAYERS[name].map((layer) => {
+      const l = new StreamLoop(ctx, layer.file, this.buses.ambience)
+      l.start()
+      l.fade(layer.volume, xf)
+      return l
+    })
+    this.beds.set(name, loops)
+  }
+
+  /** Requests a music cue (null = none). Cues fade in/out and rest between plays. */
+  setMusic(id: MusicId | null): void {
+    if (id === this.musicWanted) return
+    this.musicWanted = id
+    this.musicRestUntil = 0
+    if (this.music && this.music.id !== id) this.endMusic()
+  }
+
+  get musicCue(): MusicId | null {
+    return this.musicWanted
+  }
+
+  /** One-shot sound (gain-scaled). Silent until loaded or before resume(). */
+  play(id: SoundId, gain = 1): void {
+    const ctx = this.ctx
+    if (!ctx) return
+    const def: { files: readonly string[]; volume: number; pitch?: number } = SOUNDS[id]
+    let bag = this.bags.get(id)
+    if (!bag) this.bags.set(id, (bag = new ShuffleBag(def.files.length)))
+    const file = def.files[bag.next()]!
+    void this.buffer(file).then((buf) => {
+      if (!buf || this.ctx !== ctx) return
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (def.pitch ?? 0)
       const g = ctx.createGain()
-      g.gain.setValueAtTime(0.35 * intensity, now)
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1)
-      osc.connect(g).connect(this.buses.sfx)
-      osc.start(now)
-      osc.stop(now + 0.12)
+      g.gain.value = def.volume * gain * (0.9 + Math.random() * 0.2)
+      src.connect(g).connect(this.buses.sfx)
+      src.onended = () => g.disconnect()
+      src.start()
+    })
+  }
+
+  /** A looping positional sound; stop() it when its zone unloads. */
+  emitter(kind: keyof typeof EMITTERS, x: number, y: number, z: number): Emitter {
+    const def = EMITTERS[kind]
+    const ctx = this.ctx
+    const pos = { x, y, z }
+    let node: EmitterNode | null = null
+    let stopped = false
+    if (ctx) {
+      void this.buffer(def.file).then((buf) => {
+        if (!buf || stopped || this.ctx !== ctx) return
+        const src = ctx.createBufferSource()
+        src.buffer = buf
+        src.loop = true
+        const panner = ctx.createPanner()
+        panner.panningModel = 'equalpower'
+        panner.distanceModel = 'inverse'
+        panner.refDistance = def.refDistance
+        panner.maxDistance = def.maxDistance
+        panner.rolloffFactor = 1.3
+        panner.positionX.value = pos.x
+        panner.positionY.value = pos.y
+        panner.positionZ.value = pos.z
+        const gain = ctx.createGain()
+        gain.gain.setValueAtTime(0, ctx.currentTime)
+        gain.gain.linearRampToValueAtTime(def.volume, ctx.currentTime + 1.5)
+        src.connect(gain).connect(panner).connect(this.buses.ambience)
+        src.start(0, Math.random() * buf.duration)
+        node = { src, panner }
+        this.emitters.add(node)
+      })
+    }
+    return {
+      setPosition: (nx, ny, nz) => {
+        pos.x = nx
+        pos.y = ny
+        pos.z = nz
+        if (!node) return
+        node.panner.positionX.value = nx
+        node.panner.positionY.value = ny
+        node.panner.positionZ.value = nz
+      },
+      stop: () => {
+        stopped = true
+        if (!node) return
+        node.src.stop()
+        node.src.disconnect()
+        node.panner.disconnect()
+        this.emitters.delete(node)
+        node = null
+      },
+    }
+  }
+
+  /** Listener pose from the camera (position + forward). */
+  setListener(px: number, py: number, pz: number, fx: number, fy: number, fz: number): void {
+    const l = this.ctx?.listener
+    if (!l) return
+    if (l.positionX) {
+      l.positionX.value = px
+      l.positionY.value = py
+      l.positionZ.value = pz
+      l.forwardX.value = fx
+      l.forwardY.value = fy
+      l.forwardZ.value = fz
+      l.upX.value = 0
+      l.upY.value = 1
+      l.upZ.value = 0
+    } else {
+      l.setPosition(px, py, pz)
+      l.setOrientation(fx, fy, fz, 0, 1, 0)
     }
   }
 
   dispose(): void {
-    if (this.dripTimer) clearTimeout(this.dripTimer)
-    if (this.creakTimer) clearTimeout(this.creakTimer)
+    if (this.tickTimer) clearInterval(this.tickTimer)
+    for (const loops of this.beds.values()) loops.forEach((l) => l.dispose())
+    this.beds.clear()
+    this.music?.loop.dispose()
+    this.music = null
+    for (const e of this.emitters) e.src.stop()
+    this.emitters.clear()
     void this.ctx?.close()
     this.ctx = null
+  }
+
+  private buffer(file: string): Promise<AudioBuffer | null> {
+    let p = this.buffers.get(file)
+    if (!p) {
+      const ctx = this.ctx!
+      p = fetch(BASE + file)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${file}`))))
+        .then((data) => ctx.decodeAudioData(data))
+        .catch((err: unknown) => {
+          console.warn('[aethra] audio failed', file, err)
+          return null
+        })
+      this.buffers.set(file, p)
+    }
+    return p
+  }
+
+  private endMusic(): void {
+    const m = this.music
+    if (!m) return
+    this.music = null
+    m.loop.fade(0, audioTuning.musicFade)
+    setTimeout(() => m.loop.dispose(), audioTuning.musicFade * 1000 + 500)
+  }
+
+  /** 4 Hz housekeeping: bed wraps, music cue lifecycle. */
+  private tick(): void {
+    const ctx = this.ctx
+    if (!ctx) return
+    for (const loops of this.beds.values()) for (const l of loops) l.tick()
+    this.music?.loop.tick()
+    if (this.music && !this.music.loop.loop && this.music.loop.ended && this.music.started) {
+      const [a, b] = MUSIC[this.music.id].restSeconds
+      this.musicRestUntil = ctx.currentTime + a + Math.random() * (b - a)
+      this.music.loop.dispose()
+      this.music = null
+    }
+    const want = this.musicWanted
+    if (!this.music && want && ctx.currentTime >= this.musicRestUntil) {
+      const def = MUSIC[want]
+      const loop = new StreamLoop(ctx, def.file, this.buses.music, def.restSeconds[1] === 0)
+      loop.start(false)
+      loop.fade(def.volume, audioTuning.musicFade)
+      const m = { id: want, loop, started: false }
+      this.music = m
+      // `ended` is true before playback begins; only count it once the cue is audible.
+      setTimeout(() => (m.started = true), 3000)
+    }
   }
 
   private build(): void {
@@ -126,88 +410,13 @@ export class AudioEngine {
       g.connect(this.master)
       this.buses[bus] = g
     }
-    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const data = this.noise.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-
-    this.layers.set('wind', this.bed({ freq: 420, q: 0.5, level: 0.32, lfoRate: 0.07, lfoDepth: 260, gust: 0.45 }))
-    this.layers.set('lake', this.bed({ freq: 300, q: 0.4, level: 0.26, lfoRate: 0.05, lfoDepth: 160, gust: 0.35 }))
-    this.layers.set('interior', this.bed({ freq: 170, q: 0.6, level: 0.18, lfoRate: 0.03, lfoDepth: 40, gust: 0.15 }))
-    this.layers.set('cave', this.bed({ freq: 120, q: 0.8, level: 0.2, lfoRate: 0.02, lfoDepth: 30, gust: 0.1 }))
-    this.layers.set('silence', ctx.createGain())
-    for (const [name, g] of this.layers) g.gain.value = name === this.current ? 1 : 0
-    this.scheduleDrip()
-    this.scheduleCreak()
+    this.preload()
+    this.setAmbience(this.current)
+    this.tickTimer = setInterval(() => this.tick(), 250)
   }
 
-  /** Looping filtered noise with a slow LFO on the filter and gain (gusts). */
-  private bed(o: { freq: number; q: number; level: number; lfoRate: number; lfoDepth: number; gust: number }): GainNode {
-    const ctx = this.ctx!
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.loop = true
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.frequency.value = o.freq
-    filter.Q.value = o.q
-    const level = ctx.createGain()
-    level.gain.value = o.level
-    const lfo = ctx.createOscillator()
-    lfo.frequency.value = o.lfoRate
-    const lfoToFreq = ctx.createGain()
-    lfoToFreq.gain.value = o.lfoDepth
-    const lfoToGain = ctx.createGain()
-    lfoToGain.gain.value = o.level * o.gust
-    lfo.connect(lfoToFreq).connect(filter.frequency)
-    lfo.connect(lfoToGain).connect(level.gain)
-    const layer = ctx.createGain()
-    src.connect(filter).connect(level).connect(layer).connect(this.buses.ambience)
-    src.start(0, Math.random() * 2)
-    lfo.start()
-    return layer
-  }
-
-  /** Cave drips: a short falling sine blip at random intervals, heard in the cave bed. */
-  private scheduleDrip(): void {
-    this.dripTimer = setTimeout(() => {
-      const ctx = this.ctx
-      if (!ctx) return
-      const now = ctx.currentTime
-      const osc = ctx.createOscillator()
-      const f = 1400 + Math.random() * 900
-      osc.frequency.setValueAtTime(f, now)
-      osc.frequency.exponentialRampToValueAtTime(f * 0.45, now + 0.06)
-      const g = ctx.createGain()
-      g.gain.setValueAtTime(0.12, now)
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09)
-      osc.connect(g).connect(this.layers.get('cave')!)
-      osc.start(now)
-      osc.stop(now + 0.1)
-      this.scheduleDrip()
-    }, 900 + Math.random() * 3500)
-  }
-
-  /** Lake ice creaks: low resonant noise sweeps, heard in the lake bed. */
-  private scheduleCreak(): void {
-    this.creakTimer = setTimeout(() => {
-      const ctx = this.ctx
-      if (!ctx) return
-      const now = ctx.currentTime
-      const src = ctx.createBufferSource()
-      src.buffer = this.noise
-      const band = ctx.createBiquadFilter()
-      band.type = 'bandpass'
-      band.Q.value = 18
-      band.frequency.setValueAtTime(180 + Math.random() * 120, now)
-      band.frequency.exponentialRampToValueAtTime(90, now + 0.9)
-      const g = ctx.createGain()
-      g.gain.setValueAtTime(0, now)
-      g.gain.linearRampToValueAtTime(0.9, now + 0.15)
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0)
-      src.connect(band).connect(g).connect(this.layers.get('lake')!)
-      src.start(now, Math.random() * 1)
-      src.stop(now + 1.05)
-      this.scheduleCreak()
-    }, 4000 + Math.random() * 7000)
+  /** Decodes and caches every short sound so the first footstep isn't late. */
+  private preload(): void {
+    for (const def of Object.values(SOUNDS)) for (const f of def.files) void this.buffer(f)
   }
 }

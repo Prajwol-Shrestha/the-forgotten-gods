@@ -12,6 +12,7 @@ export interface Settings {
   master: number
   ambience: number
   sfx: number
+  music: number
   /** Strain distortion intensity, 0..1 (accessibility). */
   distortion: number
   /** UI text scale (accessibility). */
@@ -24,8 +25,9 @@ export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 1,
   invertY: false,
   master: 0.8,
-  ambience: 0.55,
-  sfx: 0.7,
+  ambience: 0.6,
+  sfx: 0.75,
+  music: 0.45,
   distortion: 1,
   textScale: 1,
   highContrast: false,

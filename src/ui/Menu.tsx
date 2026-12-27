@@ -66,7 +66,7 @@ export function Menu({ mode, onBegin, saves, settings }: { mode: 'start' | 'paus
 function SettingsPanel({ store }: { store: SettingsStore }) {
   const [s, setS] = useState<Settings>({ ...store.value })
   useEffect(() => store.watch((v) => setS({ ...v })), [store])
-  const range = (key: 'sensitivity' | 'master' | 'ambience' | 'sfx' | 'distortion' | 'textScale', label: string, min: number, max: number, step: number) => (
+  const range = (key: 'sensitivity' | 'master' | 'ambience' | 'sfx' | 'music' | 'distortion' | 'textScale', label: string, min: number, max: number, step: number) => (
     <label style={row}>
       <span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={s[key]} onChange={(e) => store.set(key, Number(e.target.value))} />
@@ -91,6 +91,7 @@ function SettingsPanel({ store }: { store: SettingsStore }) {
       {range('master', 'Master volume', 0, 1, 0.05)}
       {range('ambience', 'Ambience volume', 0, 1, 0.05)}
       {range('sfx', 'Effects volume', 0, 1, 0.05)}
+      {range('music', 'Music volume', 0, 1, 0.05)}
       {range('distortion', 'Echo distortion', 0, 1, 0.05)}
       {range('textScale', 'Text size', 0.8, 1.6, 0.1)}
       <label style={row}>

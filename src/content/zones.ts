@@ -27,7 +27,16 @@ export interface ZoneLook {
 }
 
 /** Zone catalogue: file, environment and the content the level must match. */
+/**
+ * The five regions of Aethra (Lore Bible). Morhal/Nythvale is only the opening:
+ * each region brings its own architecture kit, materials, vegetation, weather,
+ * look (zones.look) and soundscape (content/audio). Shared code, per-region data (D-55).
+ */
+export type RegionId = 'nythvale' | 'verdant_reach' | 'ashen_peaks' | 'thalassar' | 'solmere'
+
 export interface ZoneDef {
+  /** Region whose asset kit and audio folder this zone draws on. */
+  region: RegionId
   /** Path under public/. */
   file: string
   /** INT_ ids that must exist in the level (and vice versa). */
@@ -47,12 +56,14 @@ export interface ZoneDef {
 
 export const zones = {
   test_course: {
+    region: 'nythvale',
     file: 'assets/zones/test_course.glb',
     interactables: [],
     environment: { background: 0x9fb3c8, fog: [35, 130], ambience: 'wind', interiorAmbience: 'interior' },
   },
   /** Zone A (Stage 4 greybox; layout is a proposal, docs/LEVEL_VILLAGE.md). Dusk, snow. */
   village: {
+    region: 'nythvale',
     file: 'assets/zones/village.glb',
     interactables: interactablesIn('village'),
     environment: { background: 0x6e7c90, fog: [30, 140], ambience: 'wind', interiorAmbience: 'interior' },
@@ -81,6 +92,7 @@ export const zones = {
   },
   /** Zone B (Stage 4 greybox; docs/LEVEL_SANCTUARY.md). Under the burial mound. */
   sanctuary: {
+    region: 'nythvale',
     file: 'assets/zones/sanctuary.glb',
     interactables: interactablesIn('sanctuary'),
     environment: { background: 0x0b0c0e, fog: [8, 45], interior: true, ambience: 'cave' },

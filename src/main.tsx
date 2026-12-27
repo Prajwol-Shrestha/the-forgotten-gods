@@ -7,7 +7,7 @@ import { SunSystem } from './game/sun'
 import { installHeightFog } from './engine/heightFog'
 import { PostPipeline } from './engine/post'
 import { LookSystem } from './game/look'
-import { AudioSystem } from './game/audioSystem'
+import { AudioSystem, musicFor } from './game/audioSystem'
 import { AudioEngine } from './engine/audio'
 import { NotebookSystem, watchDiscoveries } from './game/investigation'
 import { NpcSystem } from './game/dialogue'
@@ -95,15 +95,31 @@ session.events.on('fact:changed', ({ key, value }) => {
 })
 // Audio starts on the first click (browsers need a user gesture); resume() is idempotent.
 const audio = new AudioEngine()
-window.addEventListener('pointerdown', () => audio.resume(), { signal: game.signal })
-game.addSystem(new AudioSystem(audio, player))
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => audio.resume(), { signal: game.signal })
 const combat = new CombatSystem(game, game.input, player, session.facts, settings.value, audio)
+game.addSystem(
+  new AudioSystem(audio, player, {
+    camera: game.camera,
+    music: (zone) => musicFor(zone, echo.showing || combat.inDanger),
+    echoShowing: () => echo.showing,
+  }),
+)
+// Discovery and paper sounds.
+session.events.on('fact:changed', ({ key, value }) => {
+  if (key.startsWith('clue.') && value === true) audio.play('discovery')
+})
+let lastMode = game.hud.getSnapshot().mode
+game.hud.subscribe(() => {
+  const mode = game.hud.getSnapshot().mode
+  if (mode !== lastMode && (mode === 'journal' || mode === 'board' || lastMode === 'journal' || lastMode === 'board')) audio.play('page')
+  lastMode = mode
+})
 game.addSystem(combat)
 const baseSensitivity = cameraTuning.sensitivity
 settings.watch((s) => {
   cameraTuning.sensitivity = baseSensitivity * s.sensitivity
   cameraTuning.invertY = s.invertY
-  for (const bus of ['master', 'ambience', 'sfx'] as const) audio.setVolume(bus, s[bus])
+  for (const bus of ['master', 'ambience', 'sfx', 'music'] as const) audio.setVolume(bus, s[bus])
 })
 
 // The mannequin stands in until the traveller GLB loads; on failure it stays.

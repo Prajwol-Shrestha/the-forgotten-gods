@@ -49,6 +49,11 @@ export class EchoSystem implements System {
   private time = 0
   private stumbleUntil = 0
 
+  /** An echo tableau is showing (audio cue). */
+  get showing(): boolean {
+    return this.tableau !== null
+  }
+
   constructor(
     private readonly game: Game,
     private readonly input: Input,

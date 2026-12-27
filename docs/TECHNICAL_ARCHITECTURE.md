@@ -337,6 +337,8 @@ React components subscribe with `useSyncExternalStore(store.subscribe, selector)
 
 ## 15. Audio
 
+> **Built as D-56 (2026-12-27): see `AUDIO_PIPELINE.md`.** Differences from the plan below: native Web Audio instead of three.js `PositionalAudio` (PannerNodes, listener copied from the camera); ambience and music **streamed** via `<audio>` elements with crossfaded wraps; UI shares the SFX bus; music cues are explore / tension / sanctuary (more states as content needs them); dialogue ducking not built yet; MP3 for universal support instead of Opus + AAC.
+
 - three.js `AudioListener` on the camera; `PositionalAudio` for sources in the world.
 - Buses: master / music / ambience / SFX / UI. Ducking during dialogue.
 - Ambience zones from `TRIG_` volumes, with crossfades; footsteps by surface (custom property on `COL_*` meshes: `surface=snow|wood|stone|ice`).
@@ -346,6 +348,8 @@ React components subscribe with `useSyncExternalStore(store.subscribe, selector)
 ---
 
 ## 16. Asset pipeline
+
+> **Regions (D-55):** every asset folder is split `shared/` vs `<region>/` (`nythvale`, `verdant_reach`, `ashen_peaks`, `thalassar`, `solmere`). Zones declare `region` in `zones.ts`; looks (`zones.look`), surfaces, building kits, vegetation and soundscapes are per-region data on shared code. The Morhal benchmark sets *standards* (texel density, PBR rules, LOD/budgets, lighting pipeline, audio loudness), not the look of other regions. Existing textures in `public/assets/textures/` are the shared library; region-specific sets go in `textures/<region>/`.
 
 ```
 Sources (asset-src/)                    Processed (public/assets/)
