@@ -1,3 +1,4 @@
+import { doorGates } from '../content/investigation'
 import { Vector3 } from 'three'
 import { facts as factRegistry, type GameFacts } from '../content/facts'
 import { zones, type ZoneId } from '../content/zones'
@@ -66,6 +67,11 @@ export class Session implements System {
     }
     if (!this.armed || !hit.zone) return
     this.armed = false
+    const gate = doorGates[hit.id]
+    if (gate && !this.facts.evaluate(gate.when)) {
+      this.game.notify(gate.barred)
+      return
+    }
     void this.travel(hit.zone as ZoneId, hit.spawn)
   }
 

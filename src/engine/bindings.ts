@@ -2,7 +2,7 @@
  * Rebindable action map (architecture §8.2). Pure data and functions; Input
  * reads it, settings persist it under its own key (survives new games, §6.1).
  */
-export const ACTIONS = ['forward', 'back', 'left', 'right', 'run', 'inspect', 'interact', 'lantern'] as const
+export const ACTIONS = ['forward', 'back', 'left', 'right', 'run', 'inspect', 'interact', 'lantern', 'journal', 'board'] as const
 export type Action = (typeof ACTIONS)[number]
 export type Bindings = Record<Action, string[]>
 
@@ -16,6 +16,8 @@ export const DEFAULT_BINDINGS: Bindings = {
   inspect: ['KeyC'],
   interact: ['KeyE'],
   lantern: ['KeyF'],
+  journal: ['KeyJ'],
+  board: ['KeyB'],
 }
 
 export const BINDINGS_KEY = 'aethra.settings.bindings'

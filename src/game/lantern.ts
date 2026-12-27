@@ -16,7 +16,8 @@ export const lanternTuning = {
   /** Aim ray length from the camera; beyond this the beam points into the distance. */
   reach: 4,
   /** Raking reveal: full within `near` m of the light, gone beyond `far`. */
-  reveal: { near: 1.6, far: 3.2, fadeRate: 6 },
+  /** `counts`: opacity at which a revealed name is recorded (investigation). */
+  reveal: { near: 1.6, far: 3.2, fadeRate: 6, counts: 0.6 },
 }
 
 /** Reveal amount (0..1) for a detail at `point`, lit by a spot at `from` pointing along `dir`. */
@@ -51,6 +52,9 @@ export class LanternSystem implements System {
   private readonly spot: SpotLight
   private collision: CollisionWorld | null = null
   private layers: { mesh: Mesh; centre: Vector3; opacity: number }[] = []
+
+  /** Called each frame a RAKE layer is clearly revealed (by mesh name). */
+  onReveal?: (layerName: string) => void
 
   constructor(
     scene: Scene,
@@ -104,6 +108,7 @@ export class LanternSystem implements System {
       layer.opacity += (goal - layer.opacity) * (1 - Math.exp(-t.reveal.fadeRate * dt))
       ;(layer.mesh.material as MeshStandardMaterial).opacity = layer.opacity
       layer.mesh.visible = layer.opacity > 0.01
+      if (layer.opacity > lanternTuning.reveal.counts) this.onReveal?.(layer.mesh.name)
     }
   }
 

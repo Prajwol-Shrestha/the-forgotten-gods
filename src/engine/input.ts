@@ -41,7 +41,8 @@ export class Input {
   }
 
   requestPointerLock(): void {
-    void this.canvas.requestPointerLock()
+    // Rejected during the browser's re-lock cooldown; the pause screen then offers a click.
+    void Promise.resolve(this.canvas.requestPointerLock()).catch(() => {})
   }
 
   /** Whether any key bound to `action` is held. */

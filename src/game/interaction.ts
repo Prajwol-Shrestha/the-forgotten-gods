@@ -128,6 +128,7 @@ export class InteractionSystem implements System {
     const def = (interactables as Record<string, InteractableDef>)[id]!
     this.open = id
     this.player.frozen = true
+    if (def.clue) this.facts.set(`clue.${def.clue}`, true, `interact:${id}`)
     if (def.kind === 'inspect') this.rig.inspect(this.anchors.find((a) => a.id === id)!.position)
     this.game.setInteraction({ prompt: null, panel: { kind: def.kind, title: def.title, text: def.text } })
   }

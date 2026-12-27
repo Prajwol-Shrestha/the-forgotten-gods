@@ -95,6 +95,14 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
   const zf = gui.addFolder('Zones')
   for (const id of Object.keys(zones) as ZoneId[]) zf.add({ [id]: () => session.enter(id) }, id)
   zf.close()
+  const inv = gui.addFolder('Investigation')
+  const setAll = (prefix: string, value: boolean) => {
+    for (const k of Object.keys(session.facts.registry)) if (k.startsWith(prefix)) session.facts.set(k as never, value as never, 'dev')
+  }
+  inv.add({ allClues: () => setAll('clue.', true) }, 'allClues').name('find all clues')
+  inv.add({ allNames: () => setAll('name.', true) }, 'allNames').name('recover all names')
+  inv.add({ reset: () => { setAll('clue.', false); setAll('conclusion.', false); setAll('name.', false); session.facts.set('board.failed', 0, 'dev') } }, 'reset').name('reset investigation')
+  inv.close()
   const sf = gui.addFolder('Session')
   sf.add({ 'save (auto slot)': () => session.save('auto') }, 'save (auto slot)')
   sf.add({ 'load (auto slot)': () => session.load('auto').then((w) => w.forEach((x) => console.warn('[save]', x)), (e: Error) => alert(e.message)) }, 'load (auto slot)')

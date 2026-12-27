@@ -6,6 +6,8 @@ import { LanternSystem } from './game/lantern'
 import { SunSystem } from './game/sun'
 import { AudioSystem } from './game/audioSystem'
 import { AudioEngine } from './engine/audio'
+import { NotebookSystem, watchDiscoveries } from './game/investigation'
+import { NAME_MARKERS, type NameMarker } from './content/investigation'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
 import { Game } from './game/runtime'
@@ -31,6 +33,15 @@ const interaction = new InteractionSystem(game, game.input, game.camera, player,
 game.addSystem(interaction)
 const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
 game.addSystem(lantern)
+// Raking light: a clearly revealed worn name counts as recovered (ending C) and as a clue.
+lantern.onReveal = (layer) => {
+  const marker = layer.replace(/_name\d+$/, '') as NameMarker
+  if (!NAME_MARKERS.includes(marker)) return
+  session.facts.set(`name.${marker}`, true, 'lantern')
+  session.facts.set('clue.lantern_names', true, 'lantern')
+}
+game.addSystem(new NotebookSystem(game, game.input, player))
+watchDiscoveries(session.events, (text) => game.notify(text))
 game.addSystem(new SunSystem(() => player.visual.position))
 // Audio starts on the first click (browsers need a user gesture); resume() is idempotent.
 const audio = new AudioEngine()
@@ -55,6 +66,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} />
+    <App game={game} facts={session.facts} />
   </StrictMode>,
 )

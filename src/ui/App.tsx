@@ -1,12 +1,23 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { GameFacts } from '../content/facts'
+import type { Facts } from '../game/facts'
 import type { GameApi } from '../game/runtime'
 import { useStore } from './bind'
+import { Notebook } from './Notebook'
 
-export function App({ game }: { game: GameApi }) {
+export function App({ game, facts }: { game: GameApi; facts: Facts<GameFacts> }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues, prompt, panel } = useStore(game.hud)
+  const { mode, loading, error, issues, prompt, panel, notice } = useStore(game.hud)
+  const [shownNotice, setShownNotice] = useState<string | null>(null)
 
   useEffect(() => game.mount(container.current!), [game])
+  useEffect(() => {
+    if (!notice) return
+    setShownNotice(notice.text)
+    const t = setTimeout(() => setShownNotice(null), 3500)
+    return () => clearTimeout(t)
+  }, [notice])
+  const notebook = mode === 'journal' || mode === 'board'
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -25,14 +36,14 @@ export function App({ game }: { game: GameApi }) {
           <span style={{ opacity: 0.8 }}>{loading}</span>
         </div>
       ) : (
-        mode !== 'explore' && (
+        mode !== 'explore' && !notebook && (
           <button type="button" onClick={() => game.begin()} style={overlay}>
             <span style={{ fontSize: 28, letterSpacing: 2 }}>AETHRA</span>
             <span style={{ opacity: 0.8 }}>
               {mode === 'start' ? 'Movement & camera test — click to begin' : 'Paused — click to resume'}
             </span>
             <span style={{ opacity: 0.6, fontSize: 13 }}>
-              WASD move · Shift run · Mouse look · E interact · F lantern · C close view · Esc pause · ` dev panel
+              WASD move · Shift run · Mouse look · E interact · F lantern · J journal · B board · C close view · Esc pause · ` dev panel
             </span>
           </button>
         )
@@ -59,6 +70,12 @@ export function App({ game }: { game: GameApi }) {
             <p style={{ margin: 0, lineHeight: 1.6 }}>{panel.text}</p>
           </article>
           <span style={hint}>E to close</span>
+        </div>
+      )}
+      {notebook && <Notebook panel={mode} facts={facts} onSwitch={(p) => game.openPanel(p)} onClose={() => game.closePanel()} />}
+      {shownNotice && (
+        <div style={noticeStyle} role="status">
+          {shownNotice}
         </div>
       )}
       {import.meta.env.DEV && issues.length > 0 && (
@@ -168,6 +185,20 @@ const paper: React.CSSProperties = {
   font: '17px Georgia, serif',
   background: '#e9e1cf',
   boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
+}
+
+const noticeStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: 18,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  padding: '7px 16px',
+  color: '#e8e4da',
+  font: '15px Georgia, serif',
+  background: 'rgba(10, 12, 18, 0.7)',
+  borderRadius: 3,
+  pointerEvents: 'none',
+  zIndex: 15,
 }
 
 const hint: React.CSSProperties = { opacity: 0.6, fontSize: 13, color: '#e8e4da' }

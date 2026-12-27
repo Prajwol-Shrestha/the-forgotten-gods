@@ -294,6 +294,8 @@ def interactables():
     part("prop_journal", "timber", 0.3, 0.06, 0.22, -10, -18, 0.0, 1.0, 1.08, 0.5, collide=False)
     at_local("hall_records", -10, -18, 0.0, -1.0, 1.15, 0.5)
     at_local("hall_journal", -10, -18, 0.0, 1.0, 1.15, 0.5)
+    part("prop_robes", "parchment", 0.08, 1.2, 0.6, -10, -18, 0.0, -5.75, 1.0, 2.0, collide=False)  # hung on the west wall
+    at_local("hall_robes", -10, -18, 0.0, -5.6, 1.3, 2.0)
     part("prop_carvings", "timber", 2.2, 1.0, 0.08, 2, 26, math.pi, 3.0, 1.6, -3.68, collide=False)
     at_local("elder_carvings", 2, 26, math.pi, 3.0, 1.6, -3.6)
     box("prop_nets", "road", 1.4, 0.04, 1.0, 28.6, ICE_Y + 0.02, -28.4, ry=0.5, collide=False)

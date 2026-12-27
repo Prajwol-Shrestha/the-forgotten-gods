@@ -6,7 +6,9 @@ import { Loop } from '../engine/loop'
 import { applyPixelRatio, createRenderer, type RenderSettings } from '../engine/renderer'
 import { createStore, type Store } from '../ui/store'
 
-export type Mode = 'start' | 'explore' | 'paused'
+export type Mode = 'start' | 'explore' | 'paused' | Panel
+/** Notebook panels: the game pauses and the mouse is freed while one is open. */
+export type Panel = 'journal' | 'board'
 
 export interface HudState {
   mode: Mode
@@ -20,6 +22,8 @@ export interface HudState {
   prompt: { verb: string; label: string; key: string } | null
   /** Open inspect caption or document; the traveller is frozen while set. */
   panel: { kind: 'inspect' | 'read'; title: string; text: string } | null
+  /** Latest discovery notification; `id` changes per notice so repeats re-show. */
+  notice: { text: string; id: number } | null
 }
 
 /** An INT_ anchor bound to content (architecture §7). */
@@ -92,6 +96,8 @@ export interface GameApi {
   hud: Store<HudState>
   /** Request pointer lock and start or resume play. Must be called from a user gesture. */
   begin(): void
+  openPanel(panel: Panel): void
+  closePanel(): void
   /** Retry the last zone load after an error. */
   retry(): void
   mount(container: HTMLElement): () => void
@@ -103,7 +109,9 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null })
+  private uiPanel: Panel | null = null
+  private noticeId = 0
   readonly hud: Store<HudState> = this.hudStore
   /** App-lifetime resources (listeners, observers). */
   private readonly disposer = new Disposer()
@@ -201,6 +209,25 @@ export class Game implements GameApi {
     this.input.requestPointerLock()
   }
 
+  /** Opens the journal or board: frees the mouse; play pauses behind it. */
+  openPanel(panel: Panel): void {
+    this.uiPanel = panel
+    this.hudStore.set({ mode: panel })
+    document.exitPointerLock()
+  }
+
+  /** Closes the notebook and resumes play (needs a user gesture; falls back to the pause screen). */
+  closePanel(): void {
+    this.uiPanel = null
+    this.input.endFrame() // drop keys pressed while the notebook had the keyboard
+    this.hudStore.set({ mode: 'paused' })
+    this.input.requestPointerLock()
+  }
+
+  notify(text: string): void {
+    this.hudStore.set({ notice: { text, id: ++this.noticeId } })
+  }
+
   mount(container: HTMLElement): () => void {
     const canvas = this.renderer.domElement
     container.appendChild(canvas)
@@ -240,7 +267,7 @@ export class Game implements GameApi {
 
   private syncMode(): void {
     const locked = this.input.pointerLocked
-    const mode: Mode = locked ? 'explore' : this.hud.getSnapshot().mode === 'start' ? 'start' : 'paused'
+    const mode: Mode = locked ? 'explore' : (this.uiPanel ?? (this.hud.getSnapshot().mode === 'start' ? 'start' : 'paused'))
     this.hudStore.set({ mode })
     if (locked && !document.hidden) this.loop.start()
     else this.loop.stop()
