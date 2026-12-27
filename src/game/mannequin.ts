@@ -27,9 +27,9 @@ export class Mannequin implements Figure {
   private readonly materials: MeshStandardMaterial[]
   private opacity = 1
 
-  constructor() {
-    const skin = new MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 })
-    const cloth = new MeshStandardMaterial({ color: 0x5b6b7a, roughness: 0.9 })
+  constructor(colors: { skin: number; cloth: number } = { skin: 0xd9cbb0, cloth: 0x5b6b7a }) {
+    const skin = new MeshStandardMaterial({ color: colors.skin, roughness: 0.8 })
+    const cloth = new MeshStandardMaterial({ color: colors.cloth, roughness: 0.9 })
     this.materials = [skin, cloth]
     const part = (name: string, parent: Object3D, w: number, h: number, d: number, x: number, y: number, z: number, m = cloth) => {
       const joint = new Group()

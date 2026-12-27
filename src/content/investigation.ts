@@ -40,6 +40,19 @@ export const clues = {
   sluice_gate: { type: 'observation', title: 'The sluice', text: 'Gates and channels joining the lake to the pools.' },
   marks_door: { type: 'observation', title: 'Six mark-stones', text: 'Six stones above the inner door, each waiting for a household mark.' },
   deep_pool: { type: 'observation', title: 'The deepest pool', text: 'The still, dark pool at the heart of the rite.' },
+  // Testimony (dialogue.ts). Statements, and what presenting evidence against them revealed.
+  custodian_denies: { type: 'testimony', title: 'The custodian: "No one goes below"', text: 'The custodian says no one has been beneath the mound in years.' },
+  custodian_confession: { type: 'testimony', title: "The custodian's account", text: 'The custodian led the rite below, to ease the village\'s grief.' },
+  widow_alone: { type: 'testimony', title: 'The widow: "Always alone"', text: 'The widow says she has always lived alone and never married.' },
+  widow_forgetting: { type: 'testimony', title: 'The widow cannot remember', text: 'Shown the evidence, the widow is distressed: she should know who it was, and cannot.' },
+  elder_lineage: { type: 'testimony', title: 'The elder: "Every name is there"', text: 'The elder says the lineage carvings are complete.' },
+  elder_forgetting: { type: 'testimony', title: 'The elder sees the gaps', text: 'The elder carved those names himself, and cannot recall them.' },
+  hunter_foxes: { type: 'testimony', title: 'The hunter: "Only foxes"', text: 'The hunter says foxes take his catches, nothing else.' },
+  hunter_pale: { type: 'testimony', title: 'Pale things from the lake', text: 'The hunter admits pale creatures come from the lake, and shy from light.' },
+  child_nobody: { type: 'testimony', title: 'The child\'s "nobody"', text: 'The child carved a figure of "nobody".' },
+  // Echo (resonance): fragments seen at Echo sites with the relic.
+  echo_procession: { type: 'echo', title: 'Echo: the procession', text: 'A frozen moment on the ice: the funeral procession, walking in order, as the ice gives way.' },
+  echo_pool: { type: 'echo', title: 'Echo: the seal', text: 'A frozen moment at the deepest pool: a stone set into the water, holding something closed.' },
 } as const satisfies Record<string, ClueDef>
 
 export type ClueId = keyof typeof clues
@@ -55,19 +68,19 @@ export interface ConclusionDef {
 export const conclusions = {
   someone_missing: {
     title: 'Someone is missing, and the village does not know it',
-    routes: [['letter', 'two_cups'], ['letter', 'portrait'], ['two_cups', 'portrait']],
+    routes: [['letter', 'two_cups'], ['letter', 'portrait'], ['two_cups', 'portrait'], ['widow_alone', 'two_cups'], ['widow_forgetting', 'letter'], ['child_nobody', 'portrait']],
   },
   names_removed: {
     title: 'The names were taken from the graves',
-    routes: [['blank_marker', 'chisel_marks'], ['chisel_marks', 'lineage_gaps'], ['blank_marker', 'lantern_names']],
+    routes: [['blank_marker', 'chisel_marks'], ['chisel_marks', 'lineage_gaps'], ['blank_marker', 'lantern_names'], ['elder_forgetting', 'chisel_marks']],
   },
   procession_drowned: {
     title: 'A funeral procession drowned when the ice broke',
-    routes: [['broken_ice', 'forgotten_home'], ['broken_ice', 'lineage_gaps'], ['broken_ice', 'shredded_nets', 'blank_marker']],
+    routes: [['broken_ice', 'forgotten_home'], ['broken_ice', 'lineage_gaps'], ['broken_ice', 'shredded_nets', 'blank_marker'], ['echo_procession', 'broken_ice']],
   },
   custodian_beneath: {
     title: 'The custodian goes beneath the mound',
-    routes: [['ritual_records', 'mud_robes'], ['mud_robes', 'well_channel'], ['ritual_records', 'well_channel']],
+    routes: [['ritual_records', 'mud_robes'], ['mud_robes', 'well_channel'], ['ritual_records', 'well_channel'], ['custodian_denies', 'mud_robes']],
   },
   custodian_concealing: {
     title: 'The custodian is hiding a crime',
@@ -76,7 +89,7 @@ export const conclusions = {
   },
   memories_to_water: {
     title: 'The village gave its memories to the water',
-    routes: [['custodian_journal', 'sealed_records'], ['ritual_records', 'deep_pool'], ['custodian_journal', 'deep_pool']],
+    routes: [['custodian_journal', 'sealed_records'], ['ritual_records', 'deep_pool'], ['custodian_journal', 'deep_pool'], ['custodian_confession', 'custodian_journal']],
   },
   forgetting_travels: {
     title: 'The forgetting travels through the water',
@@ -84,11 +97,11 @@ export const conclusions = {
   },
   seal_holds: {
     title: 'The seal holds the rite',
-    routes: [['sealed_records', 'deep_pool'], ['sealed_records', 'relic']],
+    routes: [['sealed_records', 'deep_pool'], ['sealed_records', 'relic'], ['echo_pool', 'sealed_records']],
   },
   never_given_rites: {
     title: 'The drowned were never given their rites',
-    routes: [['custodian_journal', 'blank_marker'], ['custodian_journal', 'forgotten_home'], ['burial_niche', 'blank_marker']],
+    routes: [['custodian_journal', 'blank_marker'], ['custodian_journal', 'forgotten_home'], ['burial_niche', 'blank_marker'], ['custodian_confession', 'blank_marker']],
   },
 } as const satisfies Record<string, ConclusionDef>
 
@@ -127,18 +140,28 @@ export const mainQuest = {
 /** Failed connections before journal hints appear on their own. */
 export const HINT_AFTER_FAILURES = 3
 
-/** Zone doors that need a conclusion (keyed by TRIG_ id). The hunter's hidden path is the planned second route (Stage 6, trust). */
+/** Zone doors that need a conclusion (keyed by TRIG_ id). Second route: the hunter shows a hidden path (trust). */
 export const doorGates: Record<string, { when: Condition<GameFacts>; barred: string }> = {
-  sanctuary: { when: concluded('custodian_beneath'), barred: 'The door beneath the mound will not open. Who goes down there?' },
+  sanctuary: {
+    when: { any: [concluded('custodian_beneath'), { fact: 'npc.hunter_path_shown', op: '==', value: true }] },
+    barred: 'The door beneath the mound will not open. Who goes down there?',
+  },
 }
 
 /**
- * Ending availability (GDD §17.4), derived from facts. Support for ending C
- * (custodian or elder trust) arrives with NPCs in Stage 6.
+ * Ending availability (GDD §17.4), derived from facts. Ending C also needs
+ * the custodian's or the elder's support (dialogue.ts).
  */
 export const endings: Record<'break' | 'contain' | 'funeral' | 'leave', Condition<GameFacts>> = {
   break: { all: [concluded('memories_to_water'), concluded('seal_holds')] },
   contain: { all: [concluded('memories_to_water'), concluded('forgetting_travels')] },
-  funeral: { all: [concluded('memories_to_water'), concluded('never_given_rites'), { count: NAME_MARKERS.map((m) => `name.${m}` as const), atLeast: 3 }] },
+  funeral: {
+    all: [
+      concluded('memories_to_water'),
+      concluded('never_given_rites'),
+      { count: NAME_MARKERS.map((m) => `name.${m}` as const), atLeast: 3 },
+      { any: [{ fact: 'npc.custodian_support', op: '==', value: true }, { fact: 'npc.elder_support', op: '==', value: true }] },
+    ],
+  },
   leave: { all: [] },
 }

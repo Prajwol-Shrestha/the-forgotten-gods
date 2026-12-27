@@ -5,10 +5,12 @@ import type { GameApi } from '../game/runtime'
 import { useStore } from './bind'
 import { Notebook } from './Notebook'
 import { SaveMenu, type Saves } from './SaveMenu'
+import { Dialogue, type Talk } from './Dialogue'
 
-export function App({ game, facts, saves }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves }) {
+export function App({ game, facts, saves, talk }: { game: GameApi; facts: Facts<GameFacts>; saves: Saves; talk: Talk }) {
   const container = useRef<HTMLDivElement>(null)
-  const { mode, loading, error, issues, prompt, panel, notice } = useStore(game.hud)
+  const { mode, loading, error, issues, prompt, panel, notice, dialogue, bark } = useStore(game.hud)
+  const [shownBark, setShownBark] = useState<string | null>(null)
   const [shownNotice, setShownNotice] = useState<string | null>(null)
 
   useEffect(() => game.mount(container.current!), [game])
@@ -18,6 +20,12 @@ export function App({ game, facts, saves }: { game: GameApi; facts: Facts<GameFa
     const t = setTimeout(() => setShownNotice(null), 3500)
     return () => clearTimeout(t)
   }, [notice])
+  useEffect(() => {
+    if (!bark) return
+    setShownBark(bark.text)
+    const t = setTimeout(() => setShownBark(null), 3200)
+    return () => clearTimeout(t)
+  }, [bark])
   const notebook = mode === 'journal' || mode === 'board'
 
   return (
@@ -37,7 +45,7 @@ export function App({ game, facts, saves }: { game: GameApi; facts: Facts<GameFa
           <span style={{ opacity: 0.8 }}>{loading}</span>
         </div>
       ) : (
-        mode !== 'explore' && !notebook && (
+        mode !== 'explore' && !notebook && mode !== 'dialogue' && (
           <div style={{ ...overlay, cursor: 'default' }}>
           <button type="button" onClick={() => game.begin()} style={{ ...overlay, position: 'static', background: 'none', flex: 'none' }}>
             <span style={{ fontSize: 28, letterSpacing: 2 }}>AETHRA</span>
@@ -76,7 +84,13 @@ export function App({ game, facts, saves }: { game: GameApi; facts: Facts<GameFa
           <span style={hint}>E to close</span>
         </div>
       )}
-      {notebook && <Notebook panel={mode} facts={facts} onSwitch={(p) => game.openPanel(p)} onClose={() => game.closePanel()} />}
+      {mode === 'dialogue' && dialogue && <Dialogue view={dialogue} talk={talk} />}
+      {mode === 'explore' && shownBark && !panel && (
+        <div style={{ ...promptStyle, bottom: '26%', fontStyle: 'italic' }} aria-live="polite">
+          {shownBark}
+        </div>
+      )}
+      {notebook && <Notebook panel={mode as 'journal' | 'board'} facts={facts} onSwitch={(p) => game.openPanel(p)} onClose={() => game.closePanel()} />}
       {shownNotice && (
         <div style={noticeStyle} role="status">
           {shownNotice}

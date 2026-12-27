@@ -7,6 +7,7 @@ import { SunSystem } from './game/sun'
 import { AudioSystem } from './game/audioSystem'
 import { AudioEngine } from './engine/audio'
 import { NotebookSystem, watchDiscoveries } from './game/investigation'
+import { NpcSystem } from './game/dialogue'
 import { NAME_MARKERS, type NameMarker } from './content/investigation'
 import { loadTraveller } from './game/character'
 import { PlayerSystem } from './game/player'
@@ -29,7 +30,9 @@ game.addSystem(rig)
 const assets = new AssetCache()
 const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
 game.addSystem(session)
-const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts)
+const npcs = new NpcSystem(game, session.facts, player, rig)
+game.addSystem(npcs)
+const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts, npcs)
 game.addSystem(interaction)
 const lantern = new LanternSystem(game.scene, game.input, game.camera, player)
 game.addSystem(lantern)
@@ -55,7 +58,7 @@ loadTraveller(`${import.meta.env.BASE_URL}assets/characters/traveller.glb`)
 
 // Dev-only console handle for automated checks and measurements.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio } })
+  Object.assign(window, { __aethra: { game, player, rig, assets, session, interaction, lantern, audio, npcs } })
   void import('./dev/devTools').then((m) => m.installDevTools(game, player, rig!, session, assets))
   void import('./dev/devReload')
     .then((m) => m.installDevReload(session, assets, rig!))
@@ -66,6 +69,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} facts={session.facts} saves={session} />
+    <App game={game} facts={session.facts} saves={session} talk={npcs} />
   </StrictMode>,
 )

@@ -3,6 +3,8 @@ import { clues, conclusions, doorGates, endings, mainQuest, NAME_MARKERS, type C
 import { facts as registry } from '../content/facts'
 import { interactables, type InteractableDef } from '../content/interactables'
 import { Facts } from './facts'
+import { echoSites } from '../content/resonance'
+import { npcs, type DialogueNode } from '../content/dialogue'
 import { connect, isOverturned, journalQuestions, matchConclusion } from './investigation'
 
 const defs = conclusions as Record<ConclusionId, ConclusionDef>
@@ -31,6 +33,8 @@ describe('investigation content', () => {
   it('every clue can be found (an interactable or the lantern)', () => {
     const sources = new Set<string>(ints.map((d) => d.clue).filter(Boolean) as string[])
     sources.add('lantern_names')
+    for (const s of Object.values(echoSites)) sources.add(s.clue)
+    for (const npc of Object.values(npcs)) for (const n of Object.values(npc.nodes) as DialogueNode[]) for (const e of n.then ?? []) if ('clue' in e) sources.add(e.clue)
     for (const c of Object.keys(clues)) expect(sources.has(c), c).toBe(true)
   })
 
@@ -99,6 +103,8 @@ describe('endings (GDD §17.4)', () => {
     NAME_MARKERS.slice(0, 2).forEach((m) => f.set(`name.${m}`, true, 't'))
     expect(f.evaluate(endings.funeral)).toBe(false)
     f.set(`name.${NAME_MARKERS[2]}`, true, 't')
+    expect(f.evaluate(endings.funeral)).toBe(false) // nobody to lead the rites yet
+    f.set('npc.elder_support', true, 't')
     expect(f.evaluate(endings.funeral)).toBe(true)
   })
 })

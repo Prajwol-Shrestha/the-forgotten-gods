@@ -81,6 +81,8 @@ export class InteractionSystem implements System {
     private readonly player: PlayerSystem,
     private readonly rig: CameraRig,
     private readonly facts: Facts<typeof factRegistry>,
+    /** Dynamic talk targets (NPCs). */
+    private readonly talk?: { candidates(): Candidate[]; role(id: string): string; talk(id: string): void },
   ) {}
 
   enterZone(zone: Zone): void {
@@ -103,11 +105,13 @@ export class InteractionSystem implements System {
       if (this.input.consumePress('interact')) this.close()
       return
     }
+    if (this.player.frozen) return // another system (dialogue) owns the traveller
     if (++this.tick % interactionTuning.everySteps === 0) {
-      const candidates = this.anchors.filter((a) => {
+      const candidates: Candidate[] = this.anchors.filter((a) => {
         const when = (interactables as Record<string, InteractableDef>)[a.id]!.when
         return !when || this.facts.evaluate(when)
       })
+      if (this.talk) candidates.push(...this.talk.candidates())
       _chest.copy(c.position).setY(c.position.y + 1.1)
       this.camera.getWorldDirection(_forward)
       const next = pickFocus(_chest, _forward, candidates, (from, to, distance) => {
@@ -116,8 +120,12 @@ export class InteractionSystem implements System {
       })
       if (next !== this.focus) {
         this.focus = next
-        const def = next ? (interactables as Record<string, InteractableDef>)[next]! : null
-        this.game.setInteraction({ prompt: def ? { verb: VERB[def.kind], label: def.label, key: this.keyName() } : null })
+        const key = this.keyName()
+        if (next?.startsWith('npc:')) this.game.setInteraction({ prompt: { verb: 'Talk to', label: this.talk!.role(next).replace(/^The /, 'the '), key } })
+        else {
+          const def = next ? (interactables as Record<string, InteractableDef>)[next]! : null
+          this.game.setInteraction({ prompt: def ? { verb: VERB[def.kind], label: def.label, key } : null })
+        }
       }
     }
     if (this.focus && this.input.consumePress('interact')) this.openFocused()
@@ -125,6 +133,12 @@ export class InteractionSystem implements System {
 
   private openFocused(): void {
     const id = this.focus!
+    if (id.startsWith('npc:')) {
+      this.focus = null
+      this.game.setInteraction({ prompt: null })
+      this.talk!.talk(id)
+      return
+    }
     const def = (interactables as Record<string, InteractableDef>)[id]!
     this.open = id
     this.player.frozen = true

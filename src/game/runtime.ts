@@ -1,3 +1,4 @@
+import type { DialogueView } from './dialogue'
 import { Box3, Color, Fog, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type DirectionalLight, type Mesh } from 'three'
 import { Disposer } from '../engine/disposer'
 import { Input } from '../engine/input'
@@ -8,7 +9,7 @@ import { createStore, type Store } from '../ui/store'
 
 export type Mode = 'start' | 'explore' | 'paused' | Panel
 /** Notebook panels: the game pauses and the mouse is freed while one is open. */
-export type Panel = 'journal' | 'board'
+export type Panel = 'journal' | 'board' | 'dialogue'
 
 export interface HudState {
   mode: Mode
@@ -24,6 +25,10 @@ export interface HudState {
   panel: { kind: 'inspect' | 'read'; title: string; text: string } | null
   /** Latest discovery notification; `id` changes per notice so repeats re-show. */
   notice: { text: string; id: number } | null
+  /** Open conversation (dialogue mode). */
+  dialogue: DialogueView | null
+  /** Latest NPC bark subtitle. */
+  bark: { text: string; id: number } | null
 }
 
 /** An INT_ anchor bound to content (architecture §7). */
@@ -109,7 +114,7 @@ export class Game implements GameApi {
   readonly renderer: WebGLRenderer
   readonly input: Input
   readonly loop: Loop
-  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null })
+  private readonly hudStore = createStore<HudState>({ mode: 'start', loading: null, error: null, issues: [], prompt: null, panel: null, notice: null, dialogue: null, bark: null })
   private uiPanel: Panel | null = null
   private noticeId = 0
   readonly hud: Store<HudState> = this.hudStore
@@ -224,6 +229,14 @@ export class Game implements GameApi {
     this.input.requestPointerLock()
   }
 
+  setDialogue(dialogue: DialogueView | null): void {
+    this.hudStore.set({ dialogue })
+  }
+
+  bark(text: string): void {
+    this.hudStore.set({ bark: { text, id: ++this.noticeId } })
+  }
+
   notify(text: string): void {
     this.hudStore.set({ notice: { text, id: ++this.noticeId } })
   }
@@ -269,7 +282,8 @@ export class Game implements GameApi {
     const locked = this.input.pointerLocked
     const mode: Mode = locked ? 'explore' : (this.uiPanel ?? (this.hud.getSnapshot().mode === 'start' ? 'start' : 'paused'))
     this.hudStore.set({ mode })
-    if (locked && !document.hidden) this.loop.start()
+    // Dialogue keeps the world running (camera framing, idle NPCs); notebook panels pause it.
+    if ((locked || this.uiPanel === 'dialogue') && !document.hidden) this.loop.start()
     else this.loop.stop()
   }
 

@@ -85,11 +85,14 @@ export class CameraRig implements System {
   }
 
   /** Close-up orbit around an object (inspect); null returns to the traveller. */
-  inspect(point: Vector3 | null): void {
+  private focusDistance = cameraTuning.focus.distance
+
+  inspect(point: Vector3 | null, distance = cameraTuning.focus.distance, pitch = 0.3, yawOffset = 0): void {
     if (point) {
       this.focusPoint.copy(point)
-      this.orbitYaw = Math.atan2(this.camera.position.x - point.x, this.camera.position.z - point.z)
-      this.orbitPitch = 0.3
+      this.focusDistance = distance
+      this.orbitYaw = Math.atan2(this.camera.position.x - point.x, this.camera.position.z - point.z) + yawOffset
+      this.orbitPitch = pitch
     }
     this.focused = point !== null
   }
@@ -206,7 +209,7 @@ export class CameraRig implements System {
     if (this.focusBlend > 0.001) {
       const op = Math.cos(this.orbitPitch)
       _dir.set(Math.sin(this.orbitYaw) * op, Math.sin(this.orbitPitch), Math.cos(this.orbitYaw) * op)
-      let d = t.focus.distance
+      let d = this.focusDistance
       const hit = this.collision?.raycast(this.focusPoint, _dir, d + t.wallMargin)
       if (hit) d = Math.max(t.focus.minDistance, hit.distance - t.wallMargin)
       _from.copy(this.focusPoint).addScaledVector(_dir, d)
