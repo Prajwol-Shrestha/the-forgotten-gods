@@ -24,6 +24,24 @@ export const DEFAULT_BINDINGS: Bindings = {
   dodge: ['Space'],
 }
 
+/**
+ * Gamepad buttons per action (W3C "standard" mapping indices: 0 A, 1 B, 2 X, 3 Y,
+ * 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 10 LS, 11 RS, 12–15 d-pad). Fixed, not rebindable.
+ * Sticks: left moves, right looks.
+ */
+export const PAD_BUTTONS: Partial<Record<Action, number[]>> = {
+  interact: [0],
+  dodge: [1],
+  light: [2, 5],
+  heavy: [3, 7],
+  lantern: [4],
+  echo: [6],
+  run: [10],
+  inspect: [11],
+  journal: [8],
+  board: [13],
+}
+
 export const BINDINGS_KEY = 'aethra.settings.bindings'
 
 /** Assigns `code` as the primary key for `action`, removing it from any other action. */

@@ -328,5 +328,6 @@ export class Game implements GameApi {
     // Drop unconsumed presses only once a simulation step has had the chance to read them
     // (at 120 Hz, half the frames run no step).
     if (this.loop.lastSteps > 0) this.input.endFrame()
+    this.input.pollGamepad() // read after the drop, so new pad presses reach the next frame's steps
   }
 }

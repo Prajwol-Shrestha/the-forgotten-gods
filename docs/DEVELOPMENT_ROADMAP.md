@@ -163,6 +163,13 @@ Relative complexity: **S** (days) · **M** (1–2 weeks) · **L** (several weeks
 - Bug bash; accessibility review.
 - Public playtest build (itch.io, unlisted or public).
 
+**Progress (branch `stage-6-8`):**
+- [x] Memory across transitions: 10 village ↔ sanctuary round trips keep geometries, textures and shader programs flat; heap returns to baseline.
+- [x] Save compatibility: a frozen Stage 5 save loads in the current game (`saveCompat.test.ts`; add a fixture per release, never regenerate).
+- [x] Accessibility basics: reduced motion, text size, high contrast, adjustable distortion, Story difficulty, keyboard-only dialogue, controls always on screen.
+- [ ] Performance against budgets on real tiers: **needs the reference Mac (O-01)**. Known items: textures are 1k JPG (~95 MB GPU uncompressed; KTX2 or a low tier would cut it), main bundle 1.0 MB (284 kB gzip).
+- [ ] **Needs you:** external playtests (5–10 people), bug bash, public itch.io build (publishing needs your go-ahead).
+
 **Gate:** slice is shippable as a public demo.
 
 ## Stage 10 — Expansion · *XL+*
@@ -176,6 +183,11 @@ Only after the slice validates the concept:
 - Cutscene/timeline tooling.
 - Content validation tooling (lint facts, quest reachability).
 - Consider WebGPU, voice acting, localisation, mobile.
+
+**Progress (branch `stage-6-8`), engineering only; content waits for the slice to validate and for lore:**
+- [x] Gamepad (standard mapping): sticks move/look with deadzone, buttons per action. Menus and dialogue choices still need mouse/keyboard.
+- [x] Content validation already exists as typed fact keys (tsc), dialogue reachability tests, and four ending playthrough tests.
+- [ ] Everything else here (Act I content, block/parry, lock-on, new Resonance, schedules, navmesh, cutscenes) waits on design and lore decisions.
 
 ---
 

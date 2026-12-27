@@ -403,6 +403,7 @@ const CONTROLS: [string, string][] = [
   ["LMB / RMB", "Light / heavy strike"],
   ["Space", "Dodge"],
   ["Esc", "Pause"],
+  ["Pad", "Sticks · A talk · B dodge · X/Y strike"],
 ];
 
 const controls: React.CSSProperties = {
