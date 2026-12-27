@@ -402,8 +402,9 @@ const CONTROLS: [string, string][] = [
   ["B", "Evidence board"],
   ["LMB / RMB", "Light / heavy strike"],
   ["Space", "Dodge"],
+  ["V", "First / third person"],
   ["Esc", "Pause"],
-  ["Pad", "Sticks · A talk · B dodge · X/Y strike"],
+  ["Pad", "Sticks · A talk · B dodge · X/Y strike · ↑ view"],
 ];
 
 const controls: React.CSSProperties = {

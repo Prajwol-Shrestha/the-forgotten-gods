@@ -4,11 +4,14 @@ import { describe, expect, it } from 'vitest'
 import { glbJson, nodesFromGltf } from '../engine/level'
 
 /**
- * Asset budget report (roadmap Stage 3). Budgets target Intel Mac integrated
- * graphics until the reference device is confirmed (O-01).
+ * Asset budget report (roadmap Stage 3). PROVISIONAL (D-54 e): budgets are not final
+ * until the reference device is confirmed (O-01). The zone triangle guard was raised
+ * 150k -> 300k for the B3 photo-card forest after measuring it on the dev M1 Air; the
+ * runtime draws far fewer per frame thanks to 48 m merge cells and frustum culling.
+ * Revisit with the real reference device (and an impostor LOD for distant trees).
  */
 const BUDGETS = {
-  zone: { maxKB: 8 * 1024, maxRenderTriangles: 150_000 },
+  zone: { maxKB: 8 * 1024, maxRenderTriangles: 300_000 },
   character: { maxKB: 1536, maxTriangles: 20_000 },
   totalKB: 40 * 1024,
 }

@@ -310,32 +310,86 @@ def rocks(rng):
         placed += 1
 
 
+# Twig regions in the CC0 Poly Haven fir_tree_01 twig atlas (px in a 1024 image, top-left origin):
+# (x0, y0, x1, y1); each twig points up, its stem at the bottom centre.
+TWIGS = [(195, 45, 435, 320), (670, 40, 960, 378), (315, 410, 655, 795), (650, 460, 980, 850)]
+
+
+def fir_mesh(seed, height_m=10.0):
+    """Branch-card fir (D-54 B3): whorls of drooping branches, two crossed photo-twig cards each,
+    outer cards on long branches. Vertex colour = occlusion (dark at the trunk and low down),
+    custom normals point out of the canopy so the cards light like a volume, not flat planes.
+    Blender axes (z up), origin at the ground."""
+    r = random.Random(seed)
+    verts, faces, uvs, cols, nors = [], [], [], [], []
+    H = height_m * r.uniform(0.9, 1.1)
+    base = 1.4 + r.uniform(-0.2, 0.3)
+
+    def card(p0, d, side, length, twig, shade_in, shade_out):
+        x0, y0, x1, y1 = TWIGS[twig]
+        w = length * (x1 - x0) / (y1 - y0)
+        tip = [p0[i] + d[i] * length for i in range(3)]
+        quad = [[p0[i] - side[i] * w / 2 for i in range(3)], [p0[i] + side[i] * w / 2 for i in range(3)],
+                [tip[i] + side[i] * w / 2 for i in range(3)], [tip[i] - side[i] * w / 2 for i in range(3)]]
+        k = len(verts)
+        verts.extend(quad)
+        faces.append((k, k + 1, k + 2, k + 3))
+        vb, vt = 1 - y1 / 1024, 1 - y0 / 1024
+        uvs.extend([(x0 / 1024, vb), (x1 / 1024, vb), (x1 / 1024, vt), (x0 / 1024, vt)])
+        cols.extend([shade_in, shade_in, shade_out, shade_out])
+        for q in quad:  # canopy normal: out from the axis, tilted up
+            n = (q[0], q[1], 0.55 * max(0.6, (q[2] - H * 0.35)) / H * 3)
+            m = math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2) or 1
+            nors.append((n[0] / m, n[1] / m, n[2] / m))
+
+    z = base
+    while z < H - 0.6:
+        f = (z - base) / (H - base)
+        L = (1 - f) * 2.7 * r.uniform(0.85, 1.1) + 0.35
+        nb = r.randint(5, 7)
+        yaw0 = r.uniform(0, 6.28)
+        low = 0.45 + 0.55 * f  # lower whorls sit in more shade
+        for b in range(nb):
+            yaw = yaw0 + b * 2 * math.pi / nb + r.uniform(-0.25, 0.25)
+            droop = math.radians(r.uniform(12, 28) + 10 * (1 - f))
+            d = (math.cos(yaw) * math.cos(droop), math.sin(yaw) * math.cos(droop), -math.sin(droop))
+            hside = (-math.sin(yaw), math.cos(yaw), 0.0)
+            p0 = (d[0] * 0.15, d[1] * 0.15, z)
+            for tilt in (math.radians(40), math.radians(-40)):
+                # side vector rotated about the branch axis: crossed cards give volume from the side
+                c_, s_ = math.cos(tilt), math.sin(tilt)
+                up = (d[1] * hside[2] - d[2] * hside[1], d[2] * hside[0] - d[0] * hside[2], d[0] * hside[1] - d[1] * hside[0])
+                side = tuple(hside[i] * c_ + up[i] * s_ for i in range(3))
+                card(p0, d, side, L, r.choice((2, 3)), 0.25 * low, 0.9 * low + 0.1)
+            if L > 1.4:  # outer spray on long branches, slightly off-axis
+                yaw2 = yaw + r.uniform(-0.3, 0.3)
+                d2 = (math.cos(yaw2) * math.cos(droop), math.sin(yaw2) * math.cos(droop), -math.sin(droop) * 1.2)
+                p1 = tuple(p0[i] + d[i] * L * 0.45 for i in range(3))
+                card(p1, d2, (-math.sin(yaw2), math.cos(yaw2), 0.0), L * 0.65, r.choice((0, 1)), 0.55 * low, low)
+        z += r.uniform(0.38, 0.52)
+    for k in range(3):  # leader: upright crossed cards at the top
+        a = k * math.pi / 3
+        card((0, 0, H - 1.3), (0, 0, 1), (math.cos(a), math.sin(a), 0), 1.6, 0, 0.6, 1.0)
+
+    me = bpy.data.meshes.new(f"fir{seed}")
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for li, loop in enumerate(me.loops):
+        uv.data[li].uv = uvs[loop.vertex_index]
+    ca = me.color_attributes.new("Col", "BYTE_COLOR", "POINT")
+    for i, c in enumerate(cols):
+        ca.data[i].color = (c, c, c, 1.0)
+    me.color_attributes.active_color = ca
+    me.shade_smooth()
+    me.normals_split_custom_set_from_vertices(nors)
+    me.materials.append(mat("fir_twig", 0x4f6b45))
+    return me, H
+
+
 def forest():
-    trunk_me = cone_mesh(0.28, 0.16, 4.0, segments=7)
+    trunk_me = cone_mesh(0.26, 0.05, 9.0, segments=8)
     trunk_me.materials.append(mat("bark", PALETTE["bark"]))
-    pine = mat("pine", PALETTE["pine"])
-
-    def crown(seed):
-        """Layered pine crown: tiers of drooping, slightly jittered cones (one mesh)."""
-        r = random.Random(seed)
-        bm = bmesh.new()
-        tiers = r.randint(4, 5)
-        for k in range(tiers):
-            f = k / (tiers - 1)
-            rad = (2.3 - 1.7 * f) * r.uniform(0.9, 1.1)
-            h = 2.4 - 0.9 * f
-            mat_ = Matrix.Translation((r.uniform(-0.1, 0.1), r.uniform(-0.1, 0.1), 0.2 + f * 4.6 + h / 2 - 3.25)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z")
-            bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=rad, radius2=rad * 0.12, depth=h, matrix=mat_)
-        for vert in bm.verts:  # ragged silhouette
-            vert.co.x += r.uniform(-0.12, 0.12)
-            vert.co.y += r.uniform(-0.12, 0.12)
-        me = bpy.data.meshes.new(f"crown{seed}")
-        bm.to_mesh(me)
-        bm.free()
-        me.materials.append(pine)
-        return me
-
-    crowns = [crown(s) for s in (11, 23, 37)]
+    firs = [fir_mesh(s) for s in (11, 23, 37, 41)]
 
     def obj(name, me, x, y, z, s, yaw=0.0):
         o = bpy.data.objects.new(name, me)
@@ -362,10 +416,10 @@ def forest():
                 continue
             s = rng.uniform(0.8, 1.25)
             y = height(x, z)
-            obj(f"tree{n}_trunk", trunk_me, x, y + 2.0 * s, z, s)
-            obj(f"tree{n}_crown", crowns[n % 3], x, y + (4.0 + 1.5) * s, z, s, yaw=rng.uniform(0, 6.28))
+            obj(f"tree{n}_trunk", trunk_me, x, y + 4.5 * s - 0.1, z, s)
+            obj(f"tree{n}_crown", firs[n % 4][0], x, y - 0.1, z, s, yaw=rng.uniform(0, 6.28))
             if r < BOUNDARY_R + 2:
-                c = obj(f"COL_tree{n}", trunk_me, x, y + 2.0 * s, z, s)
+                c = obj(f"COL_tree{n}", trunk_me, x, y + 4.5 * s - 0.1, z, s)
                 c["surface"] = "wood"
             n += 1
     rocks(rng)

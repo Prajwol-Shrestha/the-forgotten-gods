@@ -45,6 +45,8 @@ const player = new PlayerSystem(game.input, () => rig?.yaw ?? 0, game.scene, gam
 rig = new CameraRig(game.camera, game.input, () => player.visual.position, () => player.controller)
 game.addSystem(player)
 game.addSystem(rig)
+// First person (V): hide the body so the camera isn't inside the head.
+rig.onBodyHidden = (hidden) => (player.visual.visible = !hidden)
 const assets = new AssetCache()
 const session = new Session(game, player, assets, localStorage, import.meta.env.DEV ? 'dev' : import.meta.env.MODE)
 game.addSystem(session)
@@ -111,6 +113,7 @@ session.events.on('fact:changed', ({ key, value }) => {
 let lastMode = game.hud.getSnapshot().mode
 game.hud.subscribe(() => {
   const mode = game.hud.getSnapshot().mode
+  audio.setDuck(mode === 'dialogue')
   if (mode !== lastMode && (mode === 'journal' || mode === 'board' || lastMode === 'journal' || lastMode === 'board')) audio.play('page')
   lastMode = mode
 })

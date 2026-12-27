@@ -12,5 +12,6 @@ Downloaded 2026-12-27 at 1k resolution, JPG: `color` (diffuse), `normal` (OpenGL
 | weathered_planks | Weathered Planks | Dario Barresi, Dimitrios Savva | floors, doors, wood props |
 | pine_bark | Pine Bark | Dimitrios Savva | tree trunks, log walls |
 | roof_slates_02 | Roof Slates 02 | Rob Tuytel | roofs |
+| fir_twig | Fir Tree 01: twig atlas (`twig_diff`, `twig_alpha`, `twig_nor_gl`, `twig_rough`), https://polyhaven.com/a/fir_tree_01 | Rob Tuytel (photography), Rico Cilliers (modelling) | branch cards of the generated firs (UV-mapped atlas, not triplanar) |
 
 Total ≈ 11.5 MB. Applied by material name with triplanar mapping in `src/game/surfaces.ts`.

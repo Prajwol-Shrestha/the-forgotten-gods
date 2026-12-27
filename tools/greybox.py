@@ -126,7 +126,7 @@ def smooth_shading():
     """Asset standard (D-54 B3): smooth normals, edges sharper than 50 degrees stay hard.
     Removes the faceted low-poly look from terrain, logs, rocks and crowns; box corners stay crisp."""
     for me in bpy.data.meshes:
-        if not me.polygons:
+        if not me.polygons or me.has_custom_normals:  # authored normals (foliage cards) stay
             continue
         me.shade_smooth()
         me.set_sharp_from_angle(angle=SHARP_ANGLE)
@@ -143,4 +143,5 @@ def export(path):
         export_animations=False,
         export_cameras=False,
         export_lights=False,
+        export_vertex_color="ACTIVE",  # foliage occlusion (COLOR_0)
     )

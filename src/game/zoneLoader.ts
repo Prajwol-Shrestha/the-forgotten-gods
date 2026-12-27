@@ -16,7 +16,7 @@ import {
   Texture,
   TextureLoader,
   Vector3,
-} from 'three'
+ Sphere } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { facts } from '../content/facts'
 import { zones, type ZoneDef, type ZoneId } from '../content/zones'
@@ -176,10 +176,22 @@ export function zoneBuilder(
   }
 }
 
+/** Static meshes merge within square cells this size (m), so frustum culling still works. */
+export const MERGE_CELL = 48
+
+/** Merge-cell key for a world-space bounding sphere; meshes larger than a cell get their own bucket. */
+export function mergeCell(cx: number, cz: number, radius: number, cell = MERGE_CELL): string {
+  return radius > cell ? 'big' : `${Math.floor(cx / cell)},${Math.floor(cz / cell)}`
+}
+
+const _sphere = new Sphere()
+
 /**
- * Merges the remaining static render meshes per material and vertex layout
- * (architecture §17: tens of draw calls, not hundreds). Transforms are baked
- * in; originals are removed (their GPU data stays owned by the asset cache).
+ * Merges the remaining static render meshes per material, vertex layout and
+ * spatial cell (architecture §17: tens of draw calls, not hundreds; cells keep
+ * culling, so a forest that is behind the camera or outside the shadow box costs
+ * nothing). Transforms are baked in; originals are removed (their GPU data stays
+ * owned by the asset cache).
  */
 function mergeStatic(scene: Object3D, disposer: { track(g: BufferGeometry): unknown }): Group {
   const groups = new Map<string, { material: Material; parts: BufferGeometry[]; sources: Mesh[] }>()
@@ -188,7 +200,10 @@ function mergeStatic(scene: Object3D, disposer: { track(g: BufferGeometry): unkn
     const mesh = o as Mesh
     if (!mesh.isMesh || !mesh.visible || mesh.userData.noMerge || Array.isArray(mesh.material) || (o as { isSkinnedMesh?: boolean }).isSkinnedMesh) return
     const g = mesh.geometry
-    const key = `${mesh.material.uuid}|${Object.keys(g.attributes).sort().join(',')}|${g.index ? 'i' : 'n'}`
+    if (!g.boundingSphere) g.computeBoundingSphere()
+    _sphere.copy(g.boundingSphere!).applyMatrix4(mesh.matrixWorld)
+    const cell = mergeCell(_sphere.center.x, _sphere.center.z, _sphere.radius)
+    const key = `${mesh.material.uuid}|${Object.keys(g.attributes).sort().join(',')}|${g.index ? 'i' : 'n'}|${cell}`
     let group = groups.get(key)
     if (!group) groups.set(key, (group = { material: mesh.material, parts: [], sources: [] }))
     group.parts.push(g.clone().applyMatrix4(mesh.matrixWorld))

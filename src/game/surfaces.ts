@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Material, type Texture } from 'three'
+import { Color, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Material, type Texture } from 'three'
 
 /**
  * Realistic surfaces for greybox materials (environment pass): CC0 PBR sets from
@@ -27,6 +27,45 @@ export const SURFACES: Record<string, { set: SetId; tile: number; tint: number; 
   bark: { set: 'pine_bark', tile: 1, tint: 0xb8a690 },
   logwall: { set: 'pine_bark', tile: 1.4, tint: 0x9c8a74, normal: 0.8 },
   rock: { set: 'rock_face', tile: 1.6, tint: 0xb3aea6, normal: 1.3 },
+}
+
+/**
+ * Alpha-tested photo foliage (branch cards, D-54 B3). UV-mapped from an atlas; vertex
+ * colour carries baked occlusion; normals are authored canopy normals. Hidden until
+ * its textures arrive, so cards never flash as solid quads.
+ */
+export const FOLIAGE = {
+  fir_twig: { folder: 'fir_twig', tint: 0xb4c0a8, alphaTest: 0.42 },
+} as const
+
+function foliageMaterial(name: keyof typeof FOLIAGE): Material {
+  const spec = FOLIAGE[name]
+  const m = new MeshStandardMaterial({
+    name,
+    color: spec.tint,
+    roughness: 1,
+    metalness: 0,
+    side: DoubleSide,
+    alphaTest: spec.alphaTest,
+    vertexColors: true,
+  })
+  m.visible = false
+  const base = `${import.meta.env.BASE_URL}assets/textures/${spec.folder}/`
+  const tex = (file: string, srgb: boolean) =>
+    loader.loadAsync(base + file).then((t) => {
+      t.anisotropy = 4
+      t.flipY = false // atlas UVs are authored glTF-style
+      if (srgb) t.colorSpace = SRGBColorSpace
+      return t
+    })
+  void Promise.all([tex('color.jpg', true), tex('alpha.jpg', false), tex('normal.jpg', false), tex('rough.jpg', false)]).then(
+    ([color, alpha, normal, rough]) => {
+      Object.assign(m, { map: color, alphaMap: alpha, normalMap: normal, roughnessMap: rough, visible: true })
+      m.needsUpdate = true
+    },
+    () => {},
+  )
+  return m
 }
 
 const loader = new TextureLoader()
@@ -64,6 +103,7 @@ vec4 triSample(sampler2D t, vec3 p, vec3 b) {
  * load asynchronously; until then the material renders with its flat tint.
  */
 export function surfaceMaterial(source: MeshStandardMaterial): Material | null {
+  if (source.name in FOLIAGE) return foliageMaterial(source.name as keyof typeof FOLIAGE)
   const spec = SURFACES[source.name]
   if (!spec) return null
   const m = source.clone()

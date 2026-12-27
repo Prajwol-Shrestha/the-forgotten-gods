@@ -33,7 +33,7 @@ describe('zoneBuilder', () => {
     expect(colVisible).toBe(0)
     let drawMeshes = 0
     zone.root.traverse((o) => { if ((o as { isMesh?: boolean }).isMesh && o.visible) drawMeshes++ })
-    expect(drawMeshes).toBeLessThanOrEqual(10) // ~90 visual meshes merged per material
+    expect(drawMeshes).toBeLessThanOrEqual(24) // merged per material and 32 m cell (culling); ~90 visual meshes merged per material
     expect(refs.n).toBe(1)
     disposer.dispose()
     expect(refs.n).toBe(0)
@@ -46,5 +46,14 @@ describe('zoneBuilder', () => {
     zone.root.traverse((o) => { if (o.name.startsWith('broken:')) markers.push(o.name) })
     expect(markers).toEqual(expect.arrayContaining(['broken:INTR_portrait', 'broken:INT_Portrait', 'broken:TRIG_door', 'broken:CAM_hall', 'broken:INT_bowl.001']))
     expect(zone.cameraVolumes).toEqual([]) // CAM_hall was broken, so not bound
+  })
+})
+
+describe('merge cells', () => {
+  it('buckets by 48 m cell; oversize meshes share one bucket', async () => {
+    const { mergeCell } = await import('./zoneLoader')
+    expect(mergeCell(5, 5, 3)).toBe('0,0')
+    expect(mergeCell(-5, 50, 3)).toBe('-1,1')
+    expect(mergeCell(0, 0, 80)).toBe('big')
   })
 })

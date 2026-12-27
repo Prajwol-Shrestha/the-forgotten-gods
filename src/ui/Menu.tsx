@@ -34,7 +34,7 @@ export function Menu({ mode, onBegin, saves, settings }: { mode: 'start' | 'paus
             Credits
           </button>
           <p style={{ opacity: 0.55, fontSize: 13, maxWidth: 420, textAlign: 'center', lineHeight: 1.5 }}>
-            WASD move · Shift run · mouse look · E interact · F lantern · Q (hold) echo · J journal · B board · left/right click strike · Space dodge · Esc pause
+            WASD move · Shift run · mouse look · E interact · F lantern · Q (hold) echo · J journal · B board · left/right click strike · Space dodge · V first person · Esc pause
           </p>
         </nav>
       )}

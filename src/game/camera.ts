@@ -19,6 +19,8 @@ export const cameraTuning = {
   recoverRate: 4,
   /** Gap kept between camera and walls. */
   wallMargin: 0.22,
+  /** First-person view (V): eye on the traveller's head, wider pitch range. */
+  firstPerson: { eyeHeight: 1.62, forward: 0.16, minPitchDeg: -75, maxPitchDeg: 80, fov: 72, blendRate: 9 },
   /** Object close-up (interaction inspect). */
   focus: { distance: 1.4, minDistance: 0.45 },
   /** How fast distance/shoulder/FOV/height move toward their targets. */
@@ -68,6 +70,12 @@ export class CameraRig implements System {
   private orbitYaw = 0
   private orbitPitch = 0.3
   private readonly focusPoint = new Vector3()
+  /** First-person view on/off (V); the blend eases between the two cameras. */
+  firstPerson = false
+  private fpBlend = 0
+  private bodyHidden = false
+  /** Called when the traveller's body should hide (camera inside the head) or show again. */
+  onBodyHidden: ((hidden: boolean) => void) | null = null
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -115,6 +123,8 @@ export class CameraRig implements System {
     const t = cameraTuning
     const dt = Math.min(frameTime, 0.1)
     if (this.input.consumePress('inspect')) this.mode = this.mode === 'explore' ? 'inspect' : 'explore'
+    if (this.input.consumePress('view')) this.firstPerson = !this.firstPerson
+    const fp = t.firstPerson
 
     // Mouse look (per frame, not per simulation step, for responsiveness).
     const look = this.input.consumeLook()
@@ -127,7 +137,9 @@ export class CameraRig implements System {
       this.yaw -= look.x * t.sensitivity
       this.pitch += look.y * t.sensitivity * invert
     }
-    this.pitch = MathUtils.clamp(this.pitch, MathUtils.degToRad(t.minPitchDeg), MathUtils.degToRad(t.maxPitchDeg))
+    this.pitch = this.firstPerson
+      ? MathUtils.clamp(this.pitch, MathUtils.degToRad(fp.minPitchDeg), MathUtils.degToRad(fp.maxPitchDeg))
+      : MathUtils.clamp(this.pitch, MathUtils.degToRad(t.minPitchDeg), MathUtils.degToRad(t.maxPitchDeg))
 
     const c = this.subject()
     const run01 = c
@@ -204,6 +216,22 @@ export class CameraRig implements System {
     this.camera.up.copy(_up)
     this.camera.lookAt(armOrigin)
 
+    // First person: eye at head height, a little forward of the face, looking along yaw/pitch.
+    this.fpBlend += ((this.firstPerson ? 1 : 0) - this.fpBlend) * (1 - Math.exp(-fp.blendRate * dt))
+    if (this.firstPerson && this.fpBlend > 0.999) this.fpBlend = 1
+    if (this.fpBlend > 0.001) {
+      _from.set(target.x - Math.sin(this.yaw) * fp.forward, target.y + fp.eyeHeight, target.z - Math.cos(this.yaw) * fp.forward)
+      this.camera.position.lerp(_from, this.fpBlend)
+      _look.copy(_from).sub(_back)
+      this.camera.lookAt(_dir.copy(armOrigin).lerp(_look, this.fpBlend))
+    }
+    const hide = this.fpBlend > 0.6
+    if (hide !== this.bodyHidden) {
+      this.bodyHidden = hide
+      this.onBodyHidden?.(hide)
+    }
+    const fov = MathUtils.lerp(this.fov, fp.fov, this.fpBlend)
+
     // Inspect: blend to an orbit around the object, pulled in by walls.
     this.focusBlend += ((this.focused ? 1 : 0) - this.focusBlend) * (1 - Math.exp(-8 * dt))
     if (this.focusBlend > 0.001) {
@@ -216,8 +244,8 @@ export class CameraRig implements System {
       this.camera.position.lerp(_from, this.focusBlend)
       this.camera.lookAt(_look.copy(armOrigin).lerp(this.focusPoint, this.focusBlend))
     }
-    if (Math.abs(this.camera.fov - this.fov) > 0.01) {
-      this.camera.fov = this.fov
+    if (Math.abs(this.camera.fov - fov) > 0.01) {
+      this.camera.fov = fov
       this.camera.updateProjectionMatrix()
     }
   }

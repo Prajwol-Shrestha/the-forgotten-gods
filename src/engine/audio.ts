@@ -24,6 +24,8 @@ export const audioTuning = {
   /** Seconds of overlap when a streamed bed wraps around. */
   loopOverlap: 2,
   musicFade: 4,
+  /** Ambience and music level while someone is speaking (dialogue). */
+  duckLevel: 0.45,
 }
 
 const BASE = `${import.meta.env.BASE_URL}assets/audio/`
@@ -165,6 +167,7 @@ export class AudioEngine {
   private musicRestUntil = 0
   private readonly emitters = new Set<EmitterNode>()
   private tickTimer: ReturnType<typeof setInterval> | null = null
+  private ducked = false
 
   get started(): boolean {
     return this.ctx !== null
@@ -188,7 +191,16 @@ export class AudioEngine {
   setVolume(bus: BusName, value: number): void {
     audioTuning.volumes[bus] = value
     if (!this.ctx) return
-    ;(bus === 'master' ? this.master : this.buses[bus]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05)
+    const duck = this.ducked && (bus === 'ambience' || bus === 'music') ? audioTuning.duckLevel : 1
+    ;(bus === 'master' ? this.master : this.buses[bus]).gain.setTargetAtTime(value * duck, this.ctx.currentTime, bus === 'master' ? 0.05 : 0.4)
+  }
+
+  /** Lowers ambience and music under dialogue (smoothly, ~1 s). */
+  setDuck(on: boolean): void {
+    if (on === this.ducked) return
+    this.ducked = on
+    this.setVolume('ambience', audioTuning.volumes.ambience)
+    this.setVolume('music', audioTuning.volumes.music)
   }
 
   /** 0 = clear, 1 = heavily muffled (Echo strain, render-only). */
