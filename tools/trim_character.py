@@ -4,9 +4,9 @@ the neutral 'Mannequin' mesh, its armature, and only the clips the game uses.
 
 Run headless (Blender 4.2+):
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup \
-    --python tools/trim_character.py -- <UAL1_Standard.glb> asset-src/exports/traveller.glb
+    --python tools/trim_character.py -- <UAL1_Standard.glb> asset-src/characters/ual_mannequin.glb
 
-Then `npm run assets` compresses it into public/assets/characters/.
+The result is the animation source for tools/build_traveller.py (D-54 B4), which makes the shipped traveller.
 """
 import sys
 import bpy
