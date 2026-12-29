@@ -8,7 +8,8 @@
  *        meshes and bakes transforms, which quantized vertices can't hold.
  *      - characters: dedup + meshopt compression (quantized; decoded by three's MeshoptDecoder).
  *
- * KTX2 textures: not yet; no asset has textures. Add when real art arrives.
+ * KTX2 textures: not yet; textures are currently plain JPEG/PNG (the traveller GLB embeds
+ * its 512 px fabric maps). Add KTX2 compression when the full art pass arrives.
  */
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'

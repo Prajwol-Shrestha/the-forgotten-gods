@@ -19,7 +19,7 @@ export interface ZoneLook {
   /** Height fog (density per m, falloff per m) or plain linear fog (near/far). */
   fog: { color: number; density: number; falloff: number } | { color: number; near: number; far: number }
   grade: Grade
-  /** Pooled warm lights placed in the nearest interior volumes (hearth/lamp glow). */
+  /** Pooled warm lights placed at the nearest LIGHT_ hearth anchors (interior-volume fallback). */
   warmLights?: { count: number; color: number; intensity: number; distance: number }
   /** Sky-light strength inside interior volumes, relative to outside (no baked occlusion yet). */
   interiorEnv?: number
@@ -85,8 +85,8 @@ export const zones = {
         highlightTint: [0.62, 0.53, 0.42],
         splitStrength: 0.16,
       },
-      warmLights: { count: 2, color: 0xff9a4a, intensity: 9, distance: 9 },
-      interiorEnv: 0.3,
+      warmLights: { count: 4, color: 0xff9a4a, intensity: 8, distance: 10 },
+      interiorEnv: 0.42,
       post: { vignette: 0.28, grain: 0.025 },
     },
   },

@@ -5,12 +5,12 @@ import { AMBIENCES } from './audio'
  * GLTFLoader's parser.json) and CI (from the .glb file) share one validator.
  */
 
-export const PREFIXES = ['COL', 'INT', 'TRIG', 'ECHO', 'NPC', 'SPAWN', 'WP', 'CAM'] as const
+export const PREFIXES = ['COL', 'INT', 'TRIG', 'ECHO', 'NPC', 'SPAWN', 'WP', 'CAM', 'LIGHT'] as const
 export type Prefix = (typeof PREFIXES)[number]
 export const SURFACES = ['snow', 'wood', 'stone', 'ice'] as const
 /** Camera profiles a CAM_ volume may request (camera.ts). */
 export const CAMERA_PROFILES = ['interior', 'exterior'] as const
-const HOOK = /^(COL|INT|TRIG|ECHO|NPC|SPAWN|WP|CAM)_[a-z0-9_]+$/
+const HOOK = /^(COL|INT|TRIG|ECHO|NPC|SPAWN|WP|CAM|LIGHT)_[a-z0-9_]+$/
 /** Per-mesh collision budget (triangles). */
 export const COLLISION_TRIANGLE_BUDGET = 20000
 

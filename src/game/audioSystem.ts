@@ -4,7 +4,7 @@ import { FOOTSTEP_SOUND, type MusicId } from '../content/audio'
 import type { AudioEngine, Ambience, Emitter, Surface } from '../engine/audio'
 import type { CollisionWorld } from '../engine/collision'
 import type { PlayerSystem } from './player'
-import type { CameraVolume, System, Trigger, Zone } from './runtime'
+import type { CameraVolume, LightAnchor, System, Trigger, Zone } from './runtime'
 
 export const footstepTuning = {
   /** Metres per footstep at walk and at full run. */
@@ -54,6 +54,7 @@ export class AudioSystem implements System {
   private collision: CollisionWorld | null = null
   private triggers: Trigger[] = []
   private volumes: CameraVolume[] = []
+  private lights: LightAnchor[] = []
   private env: ZoneDef['environment'] | null = null
   private zoneId = ''
   private walked = 0
@@ -74,6 +75,7 @@ export class AudioSystem implements System {
     this.collision = zone.collision
     this.triggers = zone.triggers
     this.volumes = zone.cameraVolumes
+    this.lights = zone.lights
     this.zoneId = zone.id
     this.env = (zones as Record<string, ZoneDef>)[zone.id]?.environment ?? null
     this.hasPrev = false
@@ -89,11 +91,17 @@ export class AudioSystem implements System {
     this.collision = null
     this.triggers = []
     this.volumes = []
+    this.lights = []
   }
 
-  /** Hearth fire in each interior volume (the same anchor heuristic as the warm lights). */
+  /** Hearth fire at each LIGHT_ hearth anchor (interior-volume centres as fallback). */
   private placeEmitters(): void {
     for (const e of this.emitters) e.stop()
+    const hearths = this.lights.filter((l) => l.kind === 'hearth')
+    if (hearths.length) {
+      this.emitters = hearths.map((l) => this.audio.emitter('hearth', l.position.x, l.position.y, l.position.z))
+      return
+    }
     this.emitters = this.volumes
       .filter((v) => v.profile === 'interior')
       .map((v) => {
@@ -102,9 +110,13 @@ export class AudioSystem implements System {
       })
   }
 
+  private hasHearth(): boolean {
+    return this.lights.some((l) => l.kind === 'hearth') || this.volumes.some((v) => v.profile === 'interior')
+  }
+
   update(): void {
     // Emitters need a running context; zones entered before the first click get them late.
-    if (this.audio.started && !this.emitters.length && this.volumes.some((v) => v.profile === 'interior')) this.placeEmitters()
+    if (this.audio.started && !this.emitters.length && this.hasHearth()) this.placeEmitters()
     const cam = this.hooks.camera
     cam.getWorldDirection(_fwd)
     this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, _fwd.x, _fwd.y, _fwd.z)

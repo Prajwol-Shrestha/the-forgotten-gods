@@ -25,7 +25,7 @@ import { CollisionWorld, markCollision } from '../engine/collision'
 import { formatIssue, nodesFromGltf, PREFIXES, validateLevel, type LevelIssue } from '../engine/level'
 import { SUN } from './sun'
 import { surfaceMaterial } from './surfaces'
-import type { CameraVolume, InteractableAnchor, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
+import type { CameraVolume, InteractableAnchor, LightAnchor, SpawnPoint, Trigger, ZoneBuilder } from './runtime'
 
 /**
  * Builds a zone from its Blender GLB (architecture §4.3): validate, then bind
@@ -61,6 +61,7 @@ export function zoneBuilder(
     const collisionRoot = new Group()
     const spawns = new Map<string, SpawnPoint>()
     const cameraVolumes: CameraVolume[] = []
+    const lights: LightAnchor[] = []
     const triggers: Trigger[] = []
     const interactables: InteractableAnchor[] = []
     const rakeLayers: Mesh[] = []
@@ -108,6 +109,9 @@ export function zoneBuilder(
       } else if (name.startsWith('INT_')) {
         const position = (o as Mesh).isMesh ? new Box3().setFromObject(o).getCenter(new Vector3()) : o.getWorldPosition(new Vector3())
         interactables.push({ id: name.slice(4), position })
+      } else if (name.startsWith('LIGHT_')) {
+        lights.push({ id: name.slice(6), kind: String(o.userData.kind ?? 'hearth'), position: o.getWorldPosition(new Vector3()) })
+        o.removeFromParent()
       } else if (name.startsWith('TRIG_') && (o as Mesh).isMesh) {
         const { zone, spawn, ambience } = o.userData as { zone?: unknown; spawn?: unknown; ambience?: unknown }
         const str = (v: unknown) => (v === undefined ? undefined : String(v))
@@ -166,6 +170,7 @@ export function zoneBuilder(
       spawnFacing: spawn.facing,
       spawns,
       cameraVolumes,
+      lights,
       triggers,
       interactables,
       rakeLayers,

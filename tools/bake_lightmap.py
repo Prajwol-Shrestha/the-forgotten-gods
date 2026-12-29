@@ -4,8 +4,9 @@ Lightmap bake test (roadmap Stage 4: "bake one building's lightmap end-to-end").
   Blender -b asset-src/levels/village.blend --python tools/bake_lightmap.py -- <exports_dir>
 
 Bakes the widow's house: a second UV map ("lightmap") packed into one atlas across
-all its parts, Cycles diffuse bake (direct + indirect, no albedo) from a dim dusk
-sky plus a warm hearth light, saved as <exports_dir>/lightmaps/widow.png. Tags the
+all its parts (the longhouse kit emits merged `widow_<material>` meshes), Cycles
+diffuse bake (direct + indirect, no albedo) from a dim dusk sky plus a warm hearth
+light at the `LIGHT_widow` anchor, saved as <exports_dir>/lightmaps/widow.png. Tags the
 parts with LIGHTMAP = "widow" and re-exports <exports_dir>/village.glb (the second
 UV map exports as TEXCOORD_1). The runtime applies the texture as material.lightMap
 on UV channel 1 (zoneLoader.ts). Sun and sky stay live at runtime.
@@ -56,14 +57,14 @@ scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.20, 0.24, 0.32, 1)
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
-hearth = bpy.data.objects["widow_prop1"]  # stone hearth (see build_village.py)
+hearth = bpy.data.objects[f"LIGHT_{NAME}"]  # hearth anchor emitted by tools/longhouse.py
 light = bpy.data.objects.new("bake_hearth", bpy.data.lights.new("bake_hearth", "POINT"))
 light.data.energy = 120
 light.data.color = (1.0, 0.62, 0.32)
 light.data.shadow_soft_size = 0.3
 scene.collection.objects.link(light)
 light.location = hearth.matrix_world.translation.copy()
-light.location.z += 0.9  # Blender Z is up
+light.location.z += 0.35  # Blender Z is up; hang just above the firebox
 
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"

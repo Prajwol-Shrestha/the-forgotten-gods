@@ -110,8 +110,7 @@ export class LookSystem implements System {
     this.post.settings.grain = look.post.grain
 
     // Warm lights: a fixed pool (constant light count = no shader recompiles), moved to
-    // the nearest interior volumes each frame. ponytail: nearest-volume heuristic; real
-    // hearth anchors (LIGHT_ empties from Blender) come with the B2 longhouse.
+    // the nearest LIGHT_ hearth anchors each frame (interior-volume centres as fallback).
     this.warm = []
     const wl = look.warmLights
     if (wl) {
@@ -147,19 +146,25 @@ export class LookSystem implements System {
     this.game.scene.environmentIntensity = this.envNow
 
     if (this.warm.length) {
-      const interiors = zone.cameraVolumes
-        .filter((v) => v.profile === 'interior')
-        .map((v) => ({ v, d: v.box.distanceToPoint(cam.position) }))
-        .sort((a, b) => a.d - b.d)
+      let sources: Vector3[]
+      if (zone.lights.length) {
+        sources = zone.lights.map((light) => light.position)
+      } else {
+        sources = zone.cameraVolumes.filter((v) => v.profile === 'interior').map((v) => {
+          const p = v.box.getCenter(new Vector3())
+          p.y = v.box.min.y + 1.1
+          return p
+        })
+      }
+      sources.sort((a, b) => a.distanceToSquared(cam.position) - b.distanceToSquared(cam.position))
       this.warm.forEach((l, i) => {
-        const near = interiors[i]
-        l.visible = true
+        const near = sources[i]
+        l.visible = !!near
         if (!near) {
           l.intensity = 0
           return
         }
-        near.v.box.getCenter(l.position)
-        l.position.y = near.v.box.min.y + 1.1
+        l.position.copy(near)
         const flicker = 1 + 0.07 * Math.sin(this.time * 13 + i * 3.1) + 0.05 * Math.sin(this.time * 7.3 + i)
         l.intensity = this.warmBase * flicker
       })

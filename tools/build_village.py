@@ -17,6 +17,7 @@ from mathutils import Matrix
 out_dir = sys.argv[sys.argv.index("--") + 1:][0]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from greybox import *  # noqa: E402,F403
+from longhouse import build_longhouse  # noqa: E402
 
 PALETTE.update(snow=0xD3D8DC, ice=0xA9C3CF, water=0x1E2A33, timber=0x6B5440, roof=0x4F4A45,
                marker=0x8E8A82, parchment=0xD8CCB0, carving=0x2A2622, bark=0x4A3B2E, pine=0x2F4A3A, road=0x8C8373, dark=0x15181B,
@@ -189,11 +190,37 @@ def house(hid, x, z, w, d, th, enterable, props=(), chimney=False):
 
 
 def buildings():
-    table = ("timber", 1.6, 0.8, 0.9, 0.0, 0.0)
-    house("widow", 10, 12, 8, 7, math.pi, True, [table, ("stone", 1.4, 1.0, 0.6, -2.4, -3.0 + 0.6), ("timber", 2.0, 0.5, 1.0, 2.6, -2.2)])
-    house("forgotten", -13, 8, 8, 7, math.pi / 2, True, [table, ("timber", 2.0, 0.5, 1.0, 2.6, -2.2), ("timber", 1.0, 1.6, 0.5, -3.2, -2.8)])
-    house("elder", 2, 26, 18, 8, math.pi, True, [("timber", 6.0, 0.8, 1.2, 0, -1.0), ("stone", 1.6, 1.0, 0.7, 7.0, -3.2), ("timber", 0.6, 2.2, 3.0, -8.3, 0)])
-    house("hall", -10, -18, 12, 9, 0.0, True, [("timber", 3.0, 0.9, 1.2, 0, 0.5), ("stone", 1.8, 1.2, 0.8, 4.0, -3.8), ("timber", 4.0, 1.8, 0.5, -3.5, -4.0)], chimney=True)
+    # Enterable houses: one parameterised Morhal longhouse kit (tools/longhouse.py, D-54 B2).
+    # The four homes differ in size, roof pitch, door side/hinge, windows, wear and furniture.
+    build_longhouse(
+        "widow", 10, 12, 8, 7, math.pi, seed=11, pitch_deg=43.0, door_side="south",
+        door_hinge="left", windows=[dict(side="south", u=-2.3, w=1.05, h=1.05)],
+        wear=0.78, hearth_side="north", hearth_u=2.4, drift="east",
+        table=dict(w=1.5, d=0.86, top=0.95, cx=0.0, cz=0.1, bench=True), benches=2,
+    )
+    build_longhouse(
+        "forgotten", -13, 8, 8, 7, math.pi / 2, seed=23, pitch_deg=41.0, door_side="south",
+        door_hinge="right", windows=[dict(side="south", u=-2.3, w=1.05, h=1.05)],
+        wear=0.34, hearth_side="north", drift="north",
+        table=dict(w=1.5, d=0.86, top=0.95, cx=0.0, cz=0.1, bench=True), benches=1,
+    )
+    build_longhouse(
+        "elder", 2, 26, 18, 8, math.pi, seed=37, pitch_deg=44.0, door_side="south",
+        door_u=0.0, door_w=1.5, door_h=2.38, door_hinge="left",
+        windows=[dict(side="south", u=-3.1, w=1.15, h=1.12, sill=1.32),
+                 dict(side="south", u=3.1, w=1.15, h=1.12, sill=1.32)],
+        wear=0.42, hearth_side="north", hearth_u=-7.0, chimney=True, drift="east",
+        table=dict(w=5.4, d=0.95, top=0.97, cx=0.0, cz=-0.25, bench=True), benches=2,
+    )
+    build_longhouse(
+        "hall", -10, -18, 12, 9, 0.0, seed=53, pitch_deg=45.0, door_side="south",
+        door_u=0.0, door_w=1.45, door_h=2.34, door_hinge="right",
+        windows=[dict(side="south", u=-3.3, w=1.12, h=1.10, sill=1.32),
+                 dict(side="south", u=3.3, w=1.12, h=1.10, sill=1.32)],
+        wear=0.56, hearth_side="north", hearth_u=-4.0, chimney=True, drift="west",
+        table=dict(w=3.0, d=0.95, top=0.95, cx=0.0, cz=0.2, bench=True), benches=2,
+    )
+    # Exterior-only houses stay greybox for this benchmark (B2 is one hero kit).
     house("hunter", 30, 16, 7, 6, -math.pi / 2, False)
     house("house_a", 20, -4, 7, 6, -math.pi / 2, False)
     house("house_b", -22, 24, 7, 6, math.pi / 2, False)
@@ -427,7 +454,7 @@ def forest():
         for j in range(-16, 17):
             x, z = i * step + rng.uniform(-1.6, 1.6), j * step + rng.uniform(-1.6, 1.6)
             r = math.hypot(x, z)
-            if not 38 <= r <= 70:
+            if not 38 <= r <= 67:
                 continue
             if math.hypot(x - lx, z - lz) < lr + 2 or math.hypot(x - mx, z - mz) < mr + 2:
                 continue
@@ -474,19 +501,19 @@ def interactables():
     for i, lx in enumerate((-0.15, 0.2)):
         cx, cz = local(10, 12, math.pi, lx, 0.1)
         cylinder(f"prop_cup{i}", "parchment", 0.05, 0.1, cx, 1.0, cz, segments=10, collide=False)
-    at_local("widow_cups", 10, 12, math.pi, 0, 1.0, 0)
-    part("prop_portrait_frame", "timber", 0.8, 1.0, 0.05, 10, 12, math.pi, 1.5, 1.7, -3.17, collide=False)
-    part("prop_portrait", "parchment", 0.65, 0.85, 0.06, 10, 12, math.pi, 1.5, 1.7, -3.17, collide=False)
-    at_local("widow_portrait", 10, 12, math.pi, 1.5, 1.7, -3.1)
+    at_local("widow_cups", 10, 12, math.pi, 0, 1.0, 0.05)
+    part("prop_portrait_frame", "timber", 0.8, 1.0, 0.05, 10, 12, math.pi, 1.5, 1.7, -3.205, collide=False)
+    part("prop_portrait", "parchment", 0.65, 0.85, 0.06, 10, 12, math.pi, 1.5, 1.7, -3.19, collide=False)
+    at_local("widow_portrait", 10, 12, math.pi, 1.5, 1.7, -3.12)
     at_local("forgotten_table", -13, 8, math.pi / 2, 0, 1.0, 0)
-    part("prop_records", "parchment", 0.5, 0.1, 0.35, -10, -18, 0.0, -1.0, 1.1, 0.5, collide=False)
-    part("prop_journal", "timber", 0.3, 0.06, 0.22, -10, -18, 0.0, 1.0, 1.08, 0.5, collide=False)
-    at_local("hall_records", -10, -18, 0.0, -1.0, 1.15, 0.5)
-    at_local("hall_journal", -10, -18, 0.0, 1.0, 1.15, 0.5)
-    part("prop_robes", "parchment", 0.08, 1.2, 0.6, -10, -18, 0.0, -5.75, 1.0, 2.0, collide=False)  # hung on the west wall
+    part("prop_records", "parchment", 0.5, 0.1, 0.35, -10, -18, 0.0, -1.0, 1.0, 0.5, collide=False)
+    part("prop_journal", "timber", 0.3, 0.06, 0.22, -10, -18, 0.0, 1.0, 0.98, 0.5, collide=False)
+    at_local("hall_records", -10, -18, 0.0, -1.0, 1.08, 0.5)
+    at_local("hall_journal", -10, -18, 0.0, 1.0, 1.08, 0.5)
+    part("prop_robes", "parchment", 0.08, 1.2, 0.6, -10, -18, 0.0, -5.67, 1.0, 2.0, collide=False)  # hung on the west wall
     at_local("hall_robes", -10, -18, 0.0, -5.6, 1.3, 2.0)
-    part("prop_carvings", "timber", 2.2, 1.0, 0.08, 2, 26, math.pi, 3.0, 1.6, -3.68, collide=False)
-    at_local("elder_carvings", 2, 26, math.pi, 3.0, 1.6, -3.6)
+    part("prop_carvings", "timber", 2.2, 1.0, 0.08, 2, 26, math.pi, 3.0, 1.6, -3.205, collide=False)
+    at_local("elder_carvings", 2, 26, math.pi, 3.0, 1.6, -3.12)
     box("prop_nets", "road", 1.4, 0.04, 1.0, 28.6, ICE_Y + 0.02, -28.4, ry=0.5, collide=False)
     at("lake_nets", 28.6, ICE_Y + 0.3, -28.4)
     at("broken_ice", 41.2, ICE_Y + 0.3, -35.2)

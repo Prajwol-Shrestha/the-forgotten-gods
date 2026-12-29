@@ -69,6 +69,13 @@ export interface CameraVolume {
   profile: string
 }
 
+/** A LIGHT_ anchor (e.g. the hearth of a longhouse): warm light and fire audio source. */
+export interface LightAnchor {
+  id: string
+  position: Vector3
+  kind: string
+}
+
 /** Everything that belongs to one visit of one zone (architecture §22.1). */
 export interface Zone {
   id: string
@@ -81,6 +88,7 @@ export interface Zone {
   /** Named SPAWN_ points (including 'default'). */
   spawns: Map<string, SpawnPoint>
   cameraVolumes: CameraVolume[]
+  lights: LightAnchor[]
   triggers: Trigger[]
   interactables: InteractableAnchor[]
   /** RAKE meshes: detail revealed only by the raised lantern. */

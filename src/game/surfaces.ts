@@ -16,6 +16,7 @@ export const SURFACES: Record<string, { set: SetId; tile: number; tint: number; 
   ground: { set: 'snow_02', tile: 3, tint: 0xe8ecef },
   road: { set: 'snow_02', tile: 2.5, tint: 0xa9a297, normal: 1.4 },
   stone: { set: 'rock_face', tile: 2, tint: 0xc9c4bb },
+  mortar: { set: 'rock_face', tile: 1.3, tint: 0x8b857c, normal: 1.2 },
   marker: { set: 'rock_face', tile: 1.2, tint: 0xb8b3aa },
   pillar: { set: 'castle_wall_slates', tile: 2, tint: 0x9a9690 },
   wall: { set: 'castle_wall_slates', tile: 2, tint: 0xc0b8aa },

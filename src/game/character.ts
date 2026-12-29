@@ -39,22 +39,16 @@ const CLIPS = {
 type ClipKey = keyof typeof CLIPS
 
 /**
- * Traveller garments (tools/build_traveller.py): material name -> CC0 fabric set in
- * public/assets/textures (UV-mapped; repeat is in body-UV units), tint, roughness.
- * Wool and linen colour maps are greyscale (hue comes from the tint).
- * Skin and eyes are plain: the protagonist's appearance is still open (D-05).
+ * Runtime-only traveller materials, keyed by GLB material name: CC0 fabric set in
+ * public/assets/textures (UV-mapped; repeat is in body-UV units). Wool colour maps are
+ * greyscale (hue comes from the tint). The downloaded clothing materials (`tunic`,
+ * `pants`, `boots`, `hood`) already carry their textures inside traveller.glb and are
+ * left as exported. Skin and eyes are plain: appearance is still open (D-05 / O-04).
  */
 const GARMENTS: Record<string, { folder?: string; repeat?: number; tint: number; roughness: number; normal?: number }> = {
-  cloth_wool: { folder: 'cloth_wool', repeat: 7, tint: 0x7a6a58, roughness: 1, normal: 1 },
-  cloth_linen: { folder: 'cloth_linen', repeat: 6, tint: 0x7d7262, roughness: 1, normal: 0.7 },
-  leather: { folder: 'leather', repeat: 5, tint: 0x8e7462, roughness: 0.8, normal: 0.8 },
   cloth_scarf: { folder: 'cloth_wool', repeat: 9, tint: 0x7a4a36, roughness: 1, normal: 1 },
-  cloth_cloak: { folder: 'cloth_wool', repeat: 6, tint: 0x4a4e46, roughness: 1, normal: 1.1 },
   skin: { tint: 0xb8907a, roughness: 0.62 },
   eye: { tint: 0x1a1512, roughness: 0.25 },
-  // The old UAL mannequin stand-in, if it is ever loaded again.
-  M_Main: { tint: 0x7a6f5e, roughness: 0.85 },
-  M_Joints: { tint: 0x4b4540, roughness: 0.85 },
 }
 
 const textureLoader = new TextureLoader()
