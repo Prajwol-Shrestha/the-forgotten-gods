@@ -10,6 +10,7 @@ import { Dialogue, type Talk } from "./Dialogue";
 import { Puzzle, type Puzzles } from "./Puzzle";
 import { Epilogue } from "./Epilogue";
 import type { SettingsStore } from "../game/settings";
+import { playCinematic } from "../cinematic/cinematic";
 
 export function App({
   game,
@@ -52,6 +53,8 @@ export function App({
   } = useStore(game.hud);
   const [shownBark, setShownBark] = useState<string | null>(null);
   const [shownNotice, setShownNotice] = useState<string | null>(null);
+  const [cinematicPlaying, setCinematicPlaying] = useState(false);
+  const [cinematicDone, setCinematicDone] = useState(false);
 
   useEffect(() => game.mount(container.current!), [game]);
   useEffect(() => {
@@ -99,10 +102,23 @@ export function App({
             <span style={{ opacity: 0.8 }}>{loading}</span>
           </div>
         ) : (
-          (mode === "start" || mode === "paused") && (
+          (mode === "start" || mode === "paused") && !cinematicPlaying && (
             <Menu
               mode={mode}
-              onBegin={() => game.begin()}
+              onBegin={async () => {
+                if (mode === "start" && !cinematicDone) {
+                  setCinematicPlaying(true)
+                  try {
+                    await playCinematic(game, () => {})
+                  } finally {
+                    setCinematicDone(true)
+                    setCinematicPlaying(false)
+                  }
+                  game.begin()
+                  return
+                }
+                game.begin()
+              }}
               saves={saves}
               settings={settings}
             />
