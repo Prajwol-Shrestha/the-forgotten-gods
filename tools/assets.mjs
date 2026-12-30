@@ -26,6 +26,10 @@ const ASSETS = [
   { source: `${EXPORTS}/sanctuary.glb`, out: 'public/assets/zones/sanctuary.glb', kind: 'zone' },
   { source: `${EXPORTS}/test_course.glb`, out: 'public/assets/zones/test_course.glb', kind: 'zone' },
   { source: `${EXPORTS}/traveller.glb`, out: 'public/assets/characters/traveller.glb', kind: 'character' },
+  // Villagers (tools/build_characters.py; run separately, it needs MPFB).
+  ...readdirSync(EXPORTS)
+    .filter((f) => /^npc_.*\.glb$/.test(f))
+    .map((f) => ({ source: `${EXPORTS}/${f}`, out: `public/assets/characters/${f}`, kind: 'character' })),
 ]
 
 function blender(script, ...args) {

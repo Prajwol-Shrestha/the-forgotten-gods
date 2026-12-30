@@ -11,6 +11,7 @@ import { clues, type ClueId } from "../content/investigation";
 import type { FactDef, Facts } from "./facts";
 import { foundClues } from "./investigation";
 import { Mannequin } from "./mannequin";
+import { loadNpcFigure, type Figure } from "./character";
 import type { CameraRig } from "./camera";
 import type { PlayerSystem } from "./player";
 import type { Game, System, Zone } from "./runtime";
@@ -154,7 +155,7 @@ const _v = new Vector3();
 interface Placed {
   id: NpcId;
   root: Group;
-  figure: Mannequin;
+  figure: Figure;
   spot: string;
   baseFacing: number;
   barkAt: number;
@@ -194,15 +195,29 @@ export class NpcSystem implements System {
       root.scale.setScalar(def.scale ?? 1);
       zone.root.add(root);
       zone.disposer.trackObject(root);
-      zone.disposer.track(() => figure.dispose());
-      this.placed.push({
+      const placed: Placed = {
         id,
         root,
         figure,
         spot: "",
         baseFacing: 0,
         barkAt: 3 + Math.random() * 6,
-      });
+      };
+      zone.disposer.track(() => placed.figure.dispose());
+      this.placed.push(placed);
+      // The mannequin stands in until the villager's GLB arrives (and stays if it fails).
+      loadNpcFigure(`${import.meta.env.BASE_URL}assets/characters/npc_${id}.glb`).then(
+        (fig) => {
+          if (!this.placed.includes(placed)) return fig.dispose(); // left the zone meanwhile
+          root.remove(placed.figure.root);
+          placed.figure.dispose();
+          placed.figure = fig;
+          root.add(fig.root);
+          fig.root.traverse((o) => (o.castShadow = true));
+          root.scale.setScalar(1); // the model carries its own size (the child is modelled small)
+        },
+        (err: unknown) => console.warn(`[aethra] npc_${id}.glb failed; keeping the mannequin.`, err),
+      );
     }
     this.place();
   }
@@ -219,7 +234,7 @@ export class NpcSystem implements System {
       id: `npc:${p.id}`,
       position: p.root.position
         .clone()
-        .setY(p.root.position.y + 1.3 * p.root.scale.y),
+        .setY(p.root.position.y + 1.3 * (NPCS[p.id].scale ?? 1)),
     }));
   }
 
@@ -233,7 +248,7 @@ export class NpcSystem implements System {
     if (!p) return;
     this.player.frozen = true;
     this.rig.inspect(
-      p.root.position.clone().setY(p.root.position.y + 1.4 * p.root.scale.y),
+      p.root.position.clone().setY(p.root.position.y + 1.4 * (NPCS[p.id].scale ?? 1)),
       2.6,
       0.12,
       0.7,
@@ -269,7 +284,7 @@ export class NpcSystem implements System {
       _v.subVectors(c.position, p.root.position).setY(0);
       const d = _v.length();
       // Personal space: push the traveller out (NPCs are not in the static collision world).
-      const r = npcTuning.personalSpace * p.root.scale.x + 0.3;
+      const r = npcTuning.personalSpace * (NPCS[p.id].scale ?? 1) + 0.3;
       if (d < r && d > 1e-4) c.position.addScaledVector(_v.normalize(), r - d);
       const goal =
         d < npcTuning.faceWithin

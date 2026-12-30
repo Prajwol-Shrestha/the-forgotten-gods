@@ -29,7 +29,6 @@ from mathutils import Matrix, Quaternion, Vector
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService
 
-SRC, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "asset-src", "characters", "makehuman")
 
@@ -258,15 +257,19 @@ def shell(body, rig, keep, name, offset, smooth, mat, wrap=None, ref=None):
 # --- clothing ------------------------------------------------------------------
 
 CLOTHES = [
-    ("rehmanpolanski_viking_pants", "pants", "cloth_linen"),
-    ("rehmanpolanski_viking_boots", "boots", "leather"),
-    ("rehmanpolanski_viking_tunic", "tunic", "cloth_wool"),
+    ("toigo_wool_pants", "pants", "cloth_linen"),
+    ("punkduck_medieval_boots", "boots", "leather"),
+    ("donitz_monk_robe", "robe", "cloth_cloak"),
     ("donitz_monk_robe_hood", "hood", "cloth_cloak"),
 ]
 
 
 def texture_material(name, rgb, image, roughness=0.85, normal=None, tint=None):
-    """Principled material with an embedded base-colour image (and optional normal map)."""
+    """Principled material with an embedded base-colour image (and optional normal map).
+    glTF cannot carry the multiply node, so a tint is also written into the material name
+    (`<name>__t<rrggbb>`, linear 0..2 scaled by 127.5) and applied at runtime (character.ts)."""
+    if tint is not None:
+        name = f"{name}__t" + "".join(f"{min(255, round(c * 127.5)):02x}" for c in tint)
     m = material(name, rgb)
     nt = m.node_tree
     bsdf = nt.nodes["Principled BSDF"]
@@ -351,12 +354,15 @@ def dress(body, rig, loaded):
 
     # Materials for the downloaded clothes (textures are embedded in the GLB).
     mats = {
-        "pants": texture_material("pants", (0.24, 0.18, 0.14), "rehmanpolanski_viking_pants/PantsViking.jpg", 0.92),
-        "boots": texture_material("boots", (0.26, 0.19, 0.14), "rehmanpolanski_viking_boots/BootsViking.jpg", 0.72),
-        "tunic": texture_material("tunic", (0.30, 0.28, 0.24), "rehmanpolanski_viking_tunic/TUNIC_Viking.jpg", 0.85,
-                                  tint=(0.78, 0.74, 0.68)),
-        "hood": texture_material("hood", (0.22, 0.16, 0.13), "donitz_monk_robe_hood/robe_brown__diffuse.jpg", 0.95,
-                                 normal="donitz_monk_robe_hood/robe__normal_gl.jpg", tint=(1.05, 0.95, 0.88)),
+        "pants": texture_material("pants", (0.24, 0.18, 0.14), "toigo_wool_pants/Pants_wool.jpg", 0.95,
+                                  tint=(0.42, 0.38, 0.33)),
+        "boots": texture_material("boots", (0.26, 0.19, 0.14), "punkduck_medieval_boots/medievalboots.jpg", 0.72,
+                                  normal="punkduck_medieval_boots/medievalboots_norm.jpg"),
+        # Travelling robe and hood: weathered grey-green wool (the robe texture is brown; tinted).
+        "robe": texture_material("robe", (0.22, 0.2, 0.18), "donitz_monk_robe/robe_brown__diffuse.jpg", 0.95,
+                                 normal="donitz_monk_robe/robe__normal_gl.jpg", tint=(1.1, 1.22, 1.18)),
+        "hood": texture_material("hood", (0.22, 0.2, 0.18), "donitz_monk_robe_hood/robe_brown__diffuse.jpg", 0.95,
+                                 normal="donitz_monk_robe_hood/robe__normal_gl.jpg", tint=(1.1, 1.22, 1.18)),
     }
     for key, obj in loaded.items():
         obj.data.materials.clear()
@@ -403,9 +409,9 @@ def dress(body, rig, loaded):
             f.material_index = 0
 
     # Keep every garment inside the 20k character budget (VISUAL_FIDELITY_REVIEW §6).
-    garments = [loaded["pants"], loaded["boots"], loaded["tunic"], loaded["hood"], scarf]
-    for obj, ratio in ((body, 0.6), (loaded["pants"], 0.6), (loaded["boots"], 0.3),
-                       (loaded["tunic"], 0.45), (loaded["hood"], 0.34), (scarf, 0.32)):
+    garments = [loaded["pants"], loaded["boots"], loaded["robe"], loaded["hood"], scarf]
+    for obj, ratio in ((body, 0.6), (loaded["pants"], 0.35), (loaded["boots"], 0.25),
+                       (loaded["robe"], 0.3), (loaded["hood"], 0.4), (scarf, 0.32)):
         decimate(obj, ratio)
     for obj in (body, *garments):
         obj.parent = rig
@@ -428,6 +434,7 @@ def decimate(obj, ratio):
 
 
 def main():
+    SRC, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body, rig = build_body()
     loaded = load_clothes(body, rig)
@@ -453,4 +460,5 @@ def main():
     print("TRAVELLER_OK", OUT, len(body.data.polygons), "faces")
 
 
-main()
+if __name__ == "__main__":
+    main()

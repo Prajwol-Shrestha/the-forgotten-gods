@@ -1,4 +1,6 @@
-import { AnimationAction, AnimationMixer, Group, Material, Mesh, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2 } from 'three'
+import { AnimationAction, AnimationMixer, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2 } from 'three'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { createGltfLoader } from '../engine/assets'
 
 /** What the player system needs from any traveller figure. */
@@ -53,6 +55,14 @@ const GARMENTS: Record<string, { folder?: string; repeat?: number; tint: number;
 
 const textureLoader = new TextureLoader()
 function dressMaterial(m: MeshStandardMaterial): void {
+  // Build-time tint (build_traveller.texture_material): `<name>__t<rrggbb>`, 0..2 linear per channel.
+  const tint = /__t([0-9a-f]{6})/.exec(m.name)?.[1]
+  if (tint) m.color.setRGB(...([0, 2, 4].map((i) => parseInt(tint.slice(i, i + 2), 16) / 127.5) as [number, number, number]))
+  if (m.name.startsWith('hair_')) {
+    // Hair, brow and beard cards (build_characters.py): cut-out, not blended, so they sort and shadow.
+    Object.assign(m, { transparent: false, alphaTest: 0.45, depthWrite: true, side: DoubleSide, roughness: 0.7 })
+    return
+  }
   const spec = GARMENTS[m.name]
   if (!spec) return
   m.color.setHex(spec.tint)
@@ -82,10 +92,25 @@ export async function loadTraveller(url: string): Promise<Figure> {
   return new GltfCharacter(gltf.scene, gltf.animations)
 }
 
+const npcGltfs = new Map<string, Promise<GLTF>>()
+/**
+ * A villager figure (tools/build_characters.py: idle clip only). The GLB loads once per URL
+ * and each call gets its own skinned clone, so zones can be re-entered.
+ * ponytail: GLBs stay cached for the session (five small files); release them if regions add many NPCs.
+ */
+export async function loadNpcFigure(url: string): Promise<Figure> {
+  let p = npcGltfs.get(url)
+  if (!p) npcGltfs.set(url, (p = createGltfLoader().loadAsync(url)))
+  const gltf = await p
+  const figure = new GltfCharacter(cloneSkinned(gltf.scene), gltf.animations)
+  figure.randomisePhase()
+  return figure
+}
+
 class GltfCharacter implements Figure {
   readonly root = new Group()
   private readonly mixer: AnimationMixer
-  private readonly actions = {} as Record<ClipKey, AnimationAction>
+  private readonly actions: Partial<Record<ClipKey, AnimationAction>> = {}
   private readonly materials: Material[] = []
   private opacity = 1
 
@@ -104,6 +129,7 @@ class GltfCharacter implements Figure {
     this.mixer = new AnimationMixer(model)
     for (const key of Object.keys(CLIPS) as ClipKey[]) {
       const clip = clips.find((c) => c.name === CLIPS[key].name)
+      if (!clip && key !== 'idle') continue // villagers carry the idle only
       if (!clip) {
         throw new Error(`traveller.glb: missing clip "${CLIPS[key].name}" (has: ${clips.map((c) => c.name).join(', ')})`)
       }
@@ -135,11 +161,17 @@ class GltfCharacter implements Figure {
     }
     for (const key of Object.keys(CLIPS) as ClipKey[]) {
       const action = this.actions[key]
+      if (!action) continue
       action.setEffectiveWeight(weights[key])
       const natural = CLIPS[key].natural
       if (natural > 0) action.setEffectiveTimeScale(Math.min(1.6, Math.max(0.5, speed / natural)))
     }
     this.mixer.update(dt)
+  }
+
+  /** Starts the loops at a random point so neighbours don't breathe in step. */
+  randomisePhase(): void {
+    for (const a of Object.values(this.actions)) a.time = Math.random() * a.getClip().duration
   }
 
   setOpacity(opacity: number): void {
