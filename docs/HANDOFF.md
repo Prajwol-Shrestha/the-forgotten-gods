@@ -81,6 +81,8 @@ Several commits are not pushed yet; don't push or merge without asking the owner
 - **Done:** roadmap stages 1–10; B1 lighting; B2 longhouse kit (`tools/longhouse.py`); B3 environment
   pass; final Mission 1 writing; sourced audio (D-56); first-person view; opening flight
   (`src/cinematic/cinematic.ts`); real villagers (`tools/build_characters.py`) and a re-dressed traveller.
+- **Since:** K opens a "Finish Morhal" panel that skips to any ending (`PuzzleSystem.finish`); the combat
+  staff only shows in fights; villagers hum or grunt per line (`voice.<npc>` in `content/audio.ts`, CC0 Freesound).
 - **Characters:** rebuilding needs MPFB2 in an isolated Blender config (see `build_traveller.py`), then
   `build_traveller.py` / `build_characters.py`, then `BLENDER=/nonexistent node tools/assets.mjs` to
   compress without rebuilding zones. Garment tints travel in the material name (`__t<rrggbb>`).
