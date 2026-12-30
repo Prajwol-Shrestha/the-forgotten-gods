@@ -34,6 +34,8 @@ export function installDevTools(game: Game, player: PlayerSystem, rig: CameraRig
         shots: b.SHOTS,
         go: (id: keyof typeof b.SHOTS) => b.goTo(game, player, rig, id),
         measure: (label = 'view') => b.measure(game, label),
+        snap: (name: string) => b.snapshot(game, name),
+        portrait: (target: Parameters<typeof b.portrait>[2], name: string, yaw?: number, dist?: number, height?: number) => b.portrait(game, rig, target, name, yaw, dist, height),
         run: (opts?: { label?: string; upload?: string }) => b.runBenchmark(game, player, rig, async (z) => void (await session.enter(z as never)), opts),
       },
     }),

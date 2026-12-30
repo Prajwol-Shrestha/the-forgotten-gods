@@ -149,3 +149,49 @@ export function goTo(game: Game, player: PlayerSystem, rig: CameraRig, id: ShotI
   rig.yaw = s.yaw
   rig.pitch = s.pitch
 }
+
+/**
+ * Dev capture helper (works with the window hidden, where rAF is throttled): renders the
+ * current state once at `size` and POSTs a JPEG to `upload/<name>`. Steps systems manually.
+ */
+export async function snapshot(game: Game, name: string, upload = 'http://127.0.0.1:8765', size = BENCH_SIZE): Promise<void> {
+  const r = game.renderer
+  const cam = game.camera
+  const prev = r.getSize(new Vector2())
+  const ratio = r.getPixelRatio()
+  r.setPixelRatio(1)
+  r.setSize(size.width, size.height, false)
+  cam.aspect = size.width / size.height
+  cam.updateProjectionMatrix()
+  game.renderOnce()
+  const blob = await new Promise<Blob | null>((res) => r.domElement.toBlob(res, 'image/jpeg', 0.88))
+  r.setPixelRatio(ratio)
+  r.setSize(prev.x, prev.y, false)
+  cam.aspect = prev.x / prev.y
+  cam.updateProjectionMatrix()
+  if (blob) await fetch(`${upload}/${name}`, { method: 'POST', body: blob })
+}
+
+/**
+ * Dev: frames an object (player figure or NPC root) from `yaw` (world radians, 0 = from +Z)
+ * and snaps it. Steps the game first so animation settles; the camera rig is bypassed.
+ */
+export async function portrait(game: Game, rig: CameraRig, target: { getWorldPosition(v: Vector3): Vector3 }, name: string, yaw = 0, dist = 2.4, height = 1.25): Promise<void> {
+  const step = (game as unknown as { step(dt: number): void }).step.bind(game)
+  for (let i = 0; i < 30; i++) step(1 / 60)
+  const V = game.camera.position.constructor as new (x?: number, y?: number, z?: number) => Vector3
+  const p = target.getWorldPosition(new V())
+  p.y += height
+  const cam = game.camera
+  const r = rig as unknown as { render: (...a: unknown[]) => void }
+  const keep = r.render
+  r.render = () => {
+    cam.position.set(p.x + Math.sin(yaw) * dist, p.y + 0.1, p.z + Math.cos(yaw) * dist)
+    cam.lookAt(p)
+  }
+  try {
+    await snapshot(game, name)
+  } finally {
+    r.render = keep
+  }
+}
