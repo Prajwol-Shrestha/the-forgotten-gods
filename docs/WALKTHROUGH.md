@@ -17,7 +17,7 @@ choose what to do about it. There is no wrong ending, and you can walk away at a
 | B | Evidence board: connect clues into conclusions |
 | V | First / third person |
 | Left / right mouse, Space | Light / heavy strike, dodge (only needed under the mound) |
-| K | Finish the village now: pick any ending, skipping its requirements |
+| K | Finish the mission now: pick any ending for the mission you are in, skipping its requirements |
 | Esc | Pause, save, load, settings |
 
 A new game opens with a short flight over the village; Space skips it. The game autosaves at every door.
@@ -87,3 +87,85 @@ helps only if you treat them with understanding: accuse them in public and they 
 The epilogue changes with what you did: whom you told, how you treated the custodian, whether the nest
 was cleared, how many names you found, and whether you found the stone circle. After any ending except
 leaving, you can walk the changed village.
+
+## The north road to Kethven
+
+Once Mission 1 has **any** ending, the road out of Morhal no longer offers "Leave the village": walk
+out along it and you travel north to **Kethven**, a stone-cutters' hamlet on the same road. Mission 1's
+ending still stands, and what you did in Morhal is remembered in Kethven's opening notice and in the
+closing lines of Mission 2's epilogues. The road back to Morhal stays open, and Kethven stays open after
+its ending too. Saves from before Mission 2 still load.
+
+---
+
+# How to play Mission 2: "Kethven, the Kept Name"
+
+Kethven is a snowbound hamlet built around an old way-shrine and a bridge over Keth's stream. Three weeks
+ago the carter — the innkeeper's husband — took a sledge north before a storm and never came back; the
+gate warden returned alone. The old carver has cut the carter's name into every stone in the hamlet and
+shaved the carter's road-stone blank, so Kethven has held no funeral. Find out what happened, why the
+name is kept, and how the hamlet lets its dead go — then choose what to do with the name.
+
+The controls are the same as in Mission 1. **K** now opens "Finish Kethven" and lets you skip straight to
+any Mission 2 ending. You receive Echo on arrival if you do not already have it from Mission 1. The
+journal and evidence board gain a second section for Kethven once you arrive.
+
+## Where the clues are
+
+Start at the way-shrine on arrival, then explore the four enterable buildings and the bridge to the north.
+
+| Place | What to look at | Answers |
+|---|---|---|
+| Way-shrine | The inscription slab, the shaved road-stone, the rite leaf (in the shrine-keeper's cottage). Talk to the shrine-keeper | What is the road-stone rite? / Why has the carter no funeral? |
+| Wayhouse | The kept place at the table. Talk to the innkeeper | Who is missing in Kethven? |
+| Carver's lodge | Unfinished marker, the carver's ledger, the account stone. Talk to the carver | What is the carver doing with the name? |
+| Gatehouse | The gate log. Talk to the warden; present evidence after his account | How did the carter die? / What happened on the bridge? |
+| The old bridge | The carved name on the parapet, the broken parapet. Hold **Q** on the bridge (Echo) | How did the carter die? / What happened on the bridge? |
+| The stream below the bridge | The sledge wreck in the ice | How did the carter die? |
+
+Good first connections: **inn_table + innkeeper_waits** (or **gate_log + inn_table** / **gate_log +
+innkeeper_waits**) → who is missing; **sledge_wreck + bridge_name** (or with the warden's confession /
+echo_bridge) → how he died; **shrine_inscription + rite_leaf** (or with road_stone / shrine_custom) →
+the road-stone rite; **carver_ledger + account_stone** (or with the unfinished marker / carver's talk) →
+what the carver is doing.
+
+The warden's first account makes **"The warden left the carter to die on the bridge"** look true. Present
+the gate log (or the sledge wreck, the bridge name, or the bridge Echo) after he has given that account
+to get his confession; **confession + bridge name** (or confession + Echo, or Echo + bridge name) reaches
+the truth and overturns the false conclusion.
+
+## The four turning stones
+
+The way-shrine in the middle of the hamlet has four turning stones around its slab, set out of order.
+The shrine inscription gives the first and last words; the rite leaf and the shrine-keeper give the full
+order. Turn the stones to:
+
+**Cut → Carry → Name → Let go**
+
+Then press "Turn the stones". Solving the puzzle sets `m2.puzzle_rite`; it is needed for Release.
+
+## Endings
+
+All three endings happen in the world, not in a closing dialogue. Kethven's ending is stored separately
+from Mission 1's, so you can revisit both hamlets afterwards.
+
+| Ending | Needs | What you do |
+|---|---|---|
+| **Release** ("The name let go") | The four turning stones solved; conclusions "The carter died at the bridge, and his sledge went into the stream" and "In Kethven the dead are named once on a road-stone and let go"; the **shrine-keeper's or the carver's support** | At the shaved road-stone at the way-shrine, "Complete the name on the road-stone" |
+| **Keep** ("The kept name") | Conclusions "The carver is keeping the carter's name in every stone" and "The carter has never been given his road-stone rite"; the **carver has admitted** why he keeps it | At the account stone in the carver's lodge, "Finish the last panel" |
+| **Cut** ("The cut name") | Conclusions "The carver is keeping the carter's name in every stone" and "The carter died at the bridge, and his sledge went into the stream" | At the name on the bridge parapet, "Cut the name out of the stones" |
+
+- **Shrine-keeper's support:** ask her "What is the road-stone rite?" (you learn the order and earn her
+  trust); once you have reached "In Kethven the dead are named once on a road-stone and let go", choose
+  "Will you lead the rite for the carter?"
+- **Carver's understanding / support:** ask "What are you carving?"; once you have "The carter has never
+  been given his road-stone rite", you can offer "He could be named once, and let go." Show him the
+  account stone, unfinished marker, his ledger or the bridge name with **[Present evidence]** to make him
+  admit why he keeps the name (needed for Keep).
+- **Telling the innkeeper:** once you have "The carter died at the bridge, and his sledge went into the
+  stream", return to the Wayhouse and tell her "I know what happened to him." The epilogues change if you do.
+
+The epilogues vary with your Mission 1 ending (its own closing line), whether you told the innkeeper,
+whose support you have, whether the carver admitted it, the warden's trust, and whether you heard the
+bridge Echo. After a Mission 2 ending you can click "Walk Kethven" and keep exploring (and travel back to
+Morhal).

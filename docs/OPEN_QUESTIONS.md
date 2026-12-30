@@ -1,6 +1,6 @@
 # Decision Register & Open Questions
 
-**Version:** 0.11 (B2 complete, CC0 clothing replaces garment shells, 2026-12-29)
+**Version:** 0.12 (Mission 2 "Kethven, the Kept Name" built, 2026-12-30)
 Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architecture: [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) v0.2. Stack: [`TECH_STACK_EVALUATION.md`](TECH_STACK_EVALUATION.md) v0.2.
 
 | Status | Meaning |
@@ -94,6 +94,7 @@ Lore details: [`LORE_PROPOSALS.md`](LORE_PROPOSALS.md) (IDs `L-xx`). Architectur
 | D-56 | **Audio: sourced recordings only, native Web Audio [APPROVED direction 2026-12-27; v1 built]**. CC0 from Freesound and OpenGameArt, each licence verified on its source page, with a per-file ledger. No synthesised audio ships, and the procedural placeholder engine was removed. Beds and music are streamed, one-shots decoded, spatial loops use PannerNodes. Shuffle-bag variants, surface footsteps, zone crossfades and cleanup on zone exit. Sonniss and Pixabay are held for your licence reading. See `AUDIO_PIPELINE.md` |
 | D-57 | **B3/B4 implementation within D-54 [BUILT 2026-12-27, for your review]**. Photo-card firs from the CC0 Poly Haven fir twig atlas; trodden paths painted into the terrain (no road slabs); static merges bucketed per 48 m cell for culling; **first-person view** (V / d-pad up) as you asked; a **draft traveller** from MPFB2 (CC0) with retargeted UAL clips, face covered by hood and scarf so appearance stays open (D-05). See `benchmark/B3_PROGRESS.md`, `benchmark/B4_PROGRESS.md`, `benchmark/B5_CINEMATIC.md` |
 | D-59 | **Playable slice pass [BUILT 2026-12-30, for your review]**. (a) Final Mission 1 object writing and epilogues with the GDD §17.4 modifiers (roles only; nothing unexplained gets explained). (b) Five villagers built from MPFB2 + MakeHuman community assets (`tools/build_characters.py`; CC0 / CC BY, per-asset licences in `characters/CREDITS.md`; AGPL-marked assets excluded). NPC looks are a slice choice, not canon. (c) Traveller re-dressed in a hooded travelling robe, wool trousers and boots; face still hidden (O-04 stays open). (d) Opening rebuilt on the real render path (`benchmark/B5_CINEMATIC.md`). (e) Scripted playthrough: every clue, mark, name, conclusion, both puzzles and the funeral ending reached in the running game; one blocker fixed (standing-stone focus). Player guide: `WALKTHROUGH.md` |
+| D-60 | **Mission 2 "Kethven, the Kept Name" [BUILT 2026-12-30, for your review]**. Nythvale winter hamlet north of Morhal reached by road once Mission 1 has any ending (M1 `ending` untouched; M2 `m2.ending` stores Release/Keep/Cut; no schema bump). 7 buildings (4 enterable), 16 clues, 7 conclusions (with `warden_left_him` overturned by `warden_truth`), four-turning-stones rite puzzle, 3 endings, 4 role-only villagers with models and reused CC0 voice clips. M1 ending sets Kethven's arrival notice and every M2 epilogue's closing line. K skip is mission-aware. Design, defaults chosen for owner questions Q1–Q7, and **[PROPOSAL]** lore additions (Kethven, road-stone custom, account stone) are in `docs/MISSION2_DESIGN.md`; player guide `docs/WALKTHROUGH.md` |
 
 ---
 
