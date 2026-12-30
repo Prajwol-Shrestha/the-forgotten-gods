@@ -13,7 +13,9 @@ import { glbJson, nodesFromGltf } from '../engine/level'
 const BUDGETS = {
   zone: { maxKB: 8 * 1024, maxRenderTriangles: 300_000 },
   character: { maxKB: 1536, maxTriangles: 20_000 },
-  totalKB: 40 * 1024,
+  // Mission 2 adds the Kethven zone and four villagers (~+7–8 MB); design Q6 raises the
+  // total guard only, per-asset caps stay as they are.
+  totalKB: 48 * 1024,
 }
 
 function files(dir: string): string[] {

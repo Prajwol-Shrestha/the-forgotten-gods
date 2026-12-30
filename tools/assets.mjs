@@ -23,6 +23,7 @@ const EXPORTS = 'asset-src/exports'
 
 const ASSETS = [
   { source: `${EXPORTS}/village.glb`, out: 'public/assets/zones/village.glb', kind: 'zone' },
+  { source: `${EXPORTS}/kethven.glb`, out: 'public/assets/zones/kethven.glb', kind: 'zone' },
   { source: `${EXPORTS}/sanctuary.glb`, out: 'public/assets/zones/sanctuary.glb', kind: 'zone' },
   { source: `${EXPORTS}/test_course.glb`, out: 'public/assets/zones/test_course.glb', kind: 'zone' },
   { source: `${EXPORTS}/traveller.glb`, out: 'public/assets/characters/traveller.glb', kind: 'character' },
@@ -40,6 +41,7 @@ if (existsSync(BLENDER)) {
   console.log('blender: building zones + broken fixture')
   blender('tools/build_test_course.py', EXPORTS)
   blender('tools/build_village.py', EXPORTS)
+  blender('tools/build_kethven.py', EXPORTS)
   console.log('blender: baking the widow house lightmap (Cycles, ~30 s)')
   execFileSync(BLENDER, ['-b', 'asset-src/levels/village.blend', '--python', 'tools/bake_lightmap.py', '--', EXPORTS], { stdio: ['ignore', 'ignore', 'inherit'] })
   blender('tools/build_sanctuary.py', EXPORTS)

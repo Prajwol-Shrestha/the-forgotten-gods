@@ -90,6 +90,35 @@ export const zones = {
       post: { vignette: 0.28, grain: 0.025 },
     },
   },
+  /** Mission 2 (docs/MISSION2_DESIGN.md): Kethven, the stone-cutters' hamlet north of Morhal. */
+  kethven: {
+    region: 'nythvale',
+    file: 'assets/zones/kethven.glb',
+    interactables: interactablesIn('kethven'),
+    environment: { background: 0x6a788c, fog: [30, 140], ambience: 'wind', interiorAmbience: 'interior' },
+    /** Same winter dusk as Morhal, tuned a shade colder: the stream valley holds the mist. */
+    look: {
+      hdri: { file: 'rural_winter_roadside_1k', intensity: 0.32, rotationDeg: 0 },
+      hemi: 0,
+      exposure: 0.98,
+      sun: { color: 0xffc89a, intensity: 4.0, elevationDeg: 19, azimuthDeg: 235 },
+      sky: { zenith: 0x27354f, horizon: 0x97a6bc, ground: 0x596372, sunGlow: 0xffb27a, sunGlowIntensity: 1.5, clouds: 0.56 },
+      fog: { color: 0x8696ac, density: 0.0075, falloff: 0.085 },
+      grade: {
+        lift: [0.0, 0.004, 0.016],
+        gamma: [0.97, 1, 1.035],
+        gain: [1.03, 1, 0.96],
+        contrast: 1.15,
+        saturation: 0.93,
+        shadowTint: [0.39, 0.47, 0.63],
+        highlightTint: [0.61, 0.53, 0.42],
+        splitStrength: 0.17,
+      },
+      warmLights: { count: 4, color: 0xff9a4a, intensity: 8, distance: 10 },
+      interiorEnv: 0.42,
+      post: { vignette: 0.3, grain: 0.026 },
+    },
+  },
   /** Zone B (Stage 4 greybox; docs/LEVEL_SANCTUARY.md). Under the burial mound. */
   sanctuary: {
     region: 'nythvale',
