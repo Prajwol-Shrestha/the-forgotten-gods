@@ -14,6 +14,8 @@ export interface Puzzles {
   carryOut(ending: Ending): boolean
   carryOut2(ending: Ending2): boolean
   finish(ending: Ending): boolean
+  finish2(ending: Ending2): boolean
+  finishMission(): 1 | 2
   close(): void
 }
 
@@ -22,6 +24,12 @@ const FINISH: [Ending, string][] = [
   ['contain', 'Contain the rite'],
   ['break', 'Break the seal'],
   ['leave', 'Leave the village'],
+]
+
+const FINISH2: [Ending2, string][] = [
+  ['release', 'Complete the road-stone name (release)'],
+  ['keep', 'Finish the account stone (keep)'],
+  ['erase', 'Cut the name from the stones (erase)'],
 ]
 
 /** Puzzle and ending-action panels (mouse; Esc closes). */
@@ -93,13 +101,27 @@ export function Puzzle({ kind, facts, puzzles }: { kind: UseKind; facts: Facts<G
         )}
         {kind === 'finish' && (
           <div>
-            <h2 style={h2}>Finish Morhal</h2>
-            <p style={p}>Skip ahead and end your time in the village. Pick how it ends:</p>
-            {FINISH.map(([e, label]) => (
-              <button key={e} type="button" style={{ ...btn, display: 'block', width: '100%', marginBottom: 8 }} onClick={() => puzzles.finish(e)}>
-                {label}
-              </button>
-            ))}
+            {puzzles.finishMission() === 2 ? (
+              <>
+                <h2 style={h2}>Finish Kethven</h2>
+                <p style={p}>Skip ahead and end your time in Kethven. Pick how it ends:</p>
+                {FINISH2.map(([e, label]) => (
+                  <button key={e} type="button" style={{ ...btn, display: 'block', width: '100%', marginBottom: 8 }} onClick={() => puzzles.finish2(e)}>
+                    {label}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                <h2 style={h2}>Finish Morhal</h2>
+                <p style={p}>Skip ahead and end your time in the village. Pick how it ends:</p>
+                {FINISH.map(([e, label]) => (
+                  <button key={e} type="button" style={{ ...btn, display: 'block', width: '100%', marginBottom: 8 }} onClick={() => puzzles.finish(e)}>
+                    {label}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         )}
         <button type="button" style={{ ...btn, marginTop: 14 }} onClick={() => puzzles.close()}>

@@ -109,6 +109,20 @@ export class PuzzleSystem implements System {
     return true
   }
 
+  /** K shortcut in Kethven: end Mission 2 on any ending, skipping its requirement. */
+  finish2(ending: Ending2): boolean {
+    if (this.facts.get('m2.ending') !== '') return false
+    this.facts.set('m2.ending', ending, 'ending')
+    this.close()
+    this.onEnding2?.(ending)
+    return true
+  }
+
+  /** Which mission's endings the K skip panel should offer. */
+  finishMission(): 1 | 2 {
+    return this.zoneId === 'kethven' ? 2 : 1
+  }
+
   enterZone(zone: Zone): void {
     this.zoneId = zone.id
     this.traveling = false
@@ -144,7 +158,8 @@ export class PuzzleSystem implements System {
     const c = this.player.controller
     if (!c) return
     _p.copy(c.position).setY(c.position.y + 0.9)
-    if (this.game.input.consumePress('finish') && this.facts.get('ending') === '' && !this.player.frozen && this.game.hud.getSnapshot().mode === 'explore') this.open('finish')
+    const canFinish = this.zoneId === 'kethven' ? this.facts.get('m2.ending') === '' : this.facts.get('ending') === ''
+    if (this.game.input.consumePress('finish') && canFinish && !this.player.frozen && this.game.hud.getSnapshot().mode === 'explore') this.open('finish')
     // The road out of Morhal: before Mission 1 ends it turns the traveller back and asks
     // (GDD §17.4); after any ending it carries on north to Kethven (Mission 2 handoff).
     const { min: rmin, max: rmax, back } = roadExit

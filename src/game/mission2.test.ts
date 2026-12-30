@@ -19,8 +19,12 @@ import { epilogue2, kethvenArrival, morhalState } from '../content/endings'
 import { glbJson, nodesFromGltf } from '../engine/level'
 import { Facts, type FactValues } from './facts'
 import { connect, isOverturned, journalQuestions, journalSections } from './investigation'
-import { solveRite } from './puzzles'
+import { PuzzleSystem, solveRite } from './puzzles'
 import { DialogueRunner } from './dialogue'
+import { Group } from 'three'
+import type { Ending } from '../content/endings'
+import type { PlayerSystem } from './player'
+import type { Game, Zone } from './runtime'
 
 type F = Facts<GameFacts>
 const fresh = () => new Facts(registry)
@@ -358,5 +362,41 @@ describe('Mission 2 puzzle and endings', () => {
     expect(epFull.paragraphs.join(' ')).toMatch(/bridge’s echo/)
     expect(epPlain.paragraphs.join(' ')).not.toMatch(/sets out one cup/)
     expect(epFull.paragraphs.join(' ')).not.toBe(epPlain.paragraphs.join(' '))
+  })
+
+  it('K skip panel and finish follow the zone: Morhal ends Mission 1, Kethven ends Mission 2', () => {
+    const zone = (id: string) =>
+      ({ id, root: new Group(), disposer: { trackObject() {}, track() {} } }) as unknown as Zone
+    const game = {
+      input: { consumePress: () => false },
+      hud: { getSnapshot: () => ({ mode: 'explore' }) },
+      setPuzzle() {},
+      openPanel() {},
+      closePanel() {},
+      notify() {},
+    } as unknown as Game
+    const player = { frozen: false } as unknown as PlayerSystem
+    const ends1: Ending[] = []
+    const ends2: Ending2[] = []
+    const f = fresh()
+    const sys = new PuzzleSystem(game, f, player, (e) => ends1.push(e), undefined, (e) => ends2.push(e))
+    sys.enterZone(zone('village'))
+    expect(sys.finishMission()).toBe(1)
+    expect(sys.finish('leave')).toBe(true)
+    expect(sys.finish('leave')).toBe(false)
+    expect(ends1).toEqual(['leave'])
+    expect(f.get('m2.ending')).toBe('')
+
+    // Travelling north after a Mission 1 ending: K must now finish Mission 2, even though
+    // `ending` is already set; it never overwrites Mission 1's ending.
+    sys.enterZone(zone('kethven'))
+    expect(sys.finishMission()).toBe(2)
+    expect(sys.finish('funeral')).toBe(false) // Mission 1 ending is already set
+    expect(sys.finish2('keep')).toBe(true)
+    expect(f.get('m2.ending')).toBe('keep')
+    expect(f.get('ending')).toBe('leave')
+    expect(sys.finish2('erase')).toBe(false)
+    expect(ends2).toEqual(['keep'])
+    expect(sys.finishMission()).toBe(2)
   })
 })
