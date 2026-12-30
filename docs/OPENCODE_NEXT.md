@@ -20,15 +20,16 @@ That means a second settlement, reached by leaving Morhal on the road.
 
 Don't skim. Trace how one Mission 1 clue goes from `interactables.ts` to the journal and the board before you add one.
 
-## 2. Step 0: a design note, then STOP
-Write `docs/MISSION2_DESIGN.md` (at most 2 pages) and wait for the owner's answer before coding:
+## 2. Step 0: a design note, then keep going
+Write `docs/MISSION2_DESIGN.md` (at most 2 pages), commit it, then go straight on to building it. Don't wait for an answer;
+where you need the owner, pick the option closest to Mission 1 and list it under open questions:
 - **Premise:** one paragraph. Stay inside the Lore Bible: forgotten gods, memory, rites. Invent no new gods or major canon.
   Mark anything new as a **proposal**.
 - **Place:** a settlement of about 6–8 buildings, linked to Morhal by the road.
 - **Cast:** 3–4 villagers with roles only (Mission 1 used roles like "the custodian", not names).
 - **Investigation:** 12–16 clues, 5–7 board conclusions, one puzzle, and 2–4 endings.
 - **Carry-over:** how Mission 1's ending (`facts.ending`) changes Mission 2's opening or epilogue.
-- **Questions for the owner:** list the ones you need answered.
+- **Questions for the owner:** each one with the default you chose.
 
 ## 3. Build order (one focused commit per step)
 1. **Zone:** write `tools/build_<settlement>.py` modelled on `build_village.py`. Reuse the longhouse kit and the
