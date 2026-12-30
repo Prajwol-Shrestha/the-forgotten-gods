@@ -8,7 +8,7 @@ import type { ClueId } from "./investigation";
  * not a villain, L-12). Roles only: names wait for the naming system (LORE_PROPOSALS §8).
  * Rules (checked by tests): ≤ 2 lines per beat, ≤ 5 choices (keys 1–5), every node reachable, an exit.
  */
-export type NpcId = "custodian" | "widow" | "elder" | "hunter" | "child";
+export type NpcId = "custodian" | "widow" | "elder" | "hunter" | "child" | "innkeeper" | "carver" | "warden" | "shrine_keeper";
 type Key = keyof GameFacts & string;
 type C = Condition<GameFacts>;
 
@@ -45,6 +45,8 @@ export interface DialogueNode {
 }
 
 export interface NpcDef {
+  /** Zone this NPC belongs to; only placed when that zone loads. */
+  zone: string;
   role: string;
   /** Where they stand: first matching rule wins (fact-driven behaviour, systems §9). */
   places: { when?: C; at: [x: number, z: number, facing: number] }[];
@@ -79,6 +81,7 @@ const below = (fact: Key, value: number): C => ({
 
 export const npcs: Record<NpcId, NpcDef> = {
   custodian: {
+    zone: "village",
     role: "The custodian",
     places: [
       { when: mourning, at: [-13, -24.8, Math.PI] },
@@ -337,6 +340,7 @@ export const npcs: Record<NpcId, NpcDef> = {
   },
 
   widow: {
+    zone: "village",
     role: "The widow",
     places: [
       { when: mourning, at: [-11.4, -24.4, Math.PI] },
@@ -499,6 +503,7 @@ export const npcs: Record<NpcId, NpcDef> = {
   },
 
   elder: {
+    zone: "village",
     role: "The elder",
     places: [
       { when: mourning, at: [-12.4, -23.4, Math.PI * 0.9] },
@@ -638,6 +643,7 @@ export const npcs: Record<NpcId, NpcDef> = {
   },
 
   hunter: {
+    zone: "village",
     role: "The hunter",
     places: [
       { when: mourning, at: [-9.8, -24, Math.PI * 1.1] },
@@ -766,6 +772,7 @@ export const npcs: Record<NpcId, NpcDef> = {
   },
 
   child: {
+    zone: "village",
     role: "The child",
     places: [
       { when: mourning, at: [-10.8, -23, Math.PI] },
@@ -845,6 +852,514 @@ export const npcs: Record<NpcId, NpcDef> = {
     barks: [
       { text: "Do you see them too?" },
       { text: "One, two, three… more footprints again." },
+    ],
+  },
+
+  // --- Mission 2: Kethven (docs/MISSION2_DESIGN.md) --------------------------
+  innkeeper: {
+    zone: "kethven",
+    role: "The innkeeper",
+    places: [{ at: [-12.0, 7.6, -2.3] }],
+    colors: { skin: 0xd6c3a6, cloth: 0x6d4c3d },
+    entry: [
+      { when: is("m2.told.innkeeper"), node: "after" },
+      { node: "greet" },
+    ],
+    nodes: {
+      greet: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "Sit by the fire, traveller. There is room.",
+            alt: [
+              {
+                when: is("clue.innkeeper_waits"),
+                text: "Back again. Sit. The kettle is still warm.",
+              },
+            ],
+          },
+        ],
+        choices: [
+          { text: "Who is the second place for?", goto: "kept" },
+          { text: "Has anyone gone missing?", goto: "gone" },
+          {
+            text: "I know what happened to him.",
+            when: {
+              all: [
+                is("conclusion.carter_dead"),
+                { not: is("m2.told.innkeeper") },
+              ],
+            },
+            goto: "truth",
+          },
+          bye,
+        ],
+      },
+      kept: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "That is my husband's place. He took the sledge north before the storm and never came back.",
+          },
+          {
+            who: "innkeeper",
+            text: "I keep his cup and his lamp. He will be cold when he comes in.",
+          },
+        ],
+        then: [{ clue: "innkeeper_waits" }],
+        choices: [
+          { text: "What was he carrying?", goto: "cargo" },
+          back("greet"),
+          bye,
+        ],
+      },
+      cargo: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "Grave-stones for Morhal, cut by the old carver. He would not wait for the thaw.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      gone: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "Three weeks now. The warden came back alone, and will not meet my eye.",
+          },
+          {
+            who: "innkeeper",
+            text: "Ask at the gatehouse, if he will speak to you.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      truth: {
+        lines: [
+          {
+            who: "traveller",
+            text: "He went out onto the bridge in the storm. He did not come back.",
+          },
+          {
+            who: "innkeeper",
+            text: "Then I can stop listening for the door.",
+          },
+        ],
+        then: [
+          { set: "m2.told.innkeeper", value: true },
+          { add: "trust.innkeeper", by: 1 },
+        ],
+        choices: [bye],
+      },
+      after: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "I heard the door and it was only the wind.",
+          },
+        ],
+        choices: [
+          { text: "He is remembered here.", goto: "remembered" },
+          bye,
+        ],
+      },
+      remembered: {
+        lines: [
+          {
+            who: "innkeeper",
+            text: "He is. That is all I have left to give him.",
+          },
+        ],
+        then: [{ add: "trust.innkeeper", by: 1 }],
+        choices: [back("after"), bye],
+      },
+    },
+    barks: [
+      { when: is("m2.told.innkeeper"), text: "One cup tonight. I am trying." },
+      { text: "The lamp stays lit for him." },
+      { text: "Mind the step, traveller." },
+    ],
+  },
+
+  carver: {
+    zone: "kethven",
+    role: "The carver",
+    places: [{ at: [12.2, 7.6, 1.0] }],
+    colors: { skin: 0xcbb79a, cloth: 0x55524a },
+    entry: [
+      { when: is("npc.carver_support"), node: "after" },
+      { when: is("npc.carver_admitted"), node: "admitted" },
+      { node: "greet" },
+    ],
+    nodes: {
+      greet: {
+        lines: [
+          {
+            who: "carver",
+            text: "Mind the dust. Stone remembers what hands forget.",
+          },
+        ],
+        choices: [
+          { text: "What are you carving?", goto: "work" },
+          {
+            text: "[Present evidence]",
+            when: is("clue.carver_keeps"),
+            goto: "present",
+          },
+          {
+            text: "The carter's name is on every stone.",
+            when: is("clue.account_stone"),
+            goto: "work",
+          },
+          bye,
+        ],
+      },
+      work: {
+        lines: [
+          {
+            who: "carver",
+            text: "The carter's name. It goes on the bridge, the gate, the shrine, the great stone.",
+          },
+          {
+            who: "carver",
+            text: "Not finished. Finished is given away.",
+          },
+        ],
+        then: [{ clue: "carver_keeps" }],
+        choices: [
+          { text: "Given away to what?", goto: "given" },
+          back("greet"),
+          bye,
+        ],
+      },
+      given: {
+        lines: [
+          {
+            who: "carver",
+            text: "To the road. To the cold. To the not-knowing.",
+          },
+          {
+            who: "carver",
+            text: "I mean to keep the whole account, while there is stone to hold it.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      present: {
+        lines: [{ who: "traveller", text: "Look at this." }],
+        present: {
+          clues: {
+            account_stone: "caught",
+            unfinished_marker: "caught",
+            carver_ledger: "caught",
+            bridge_name: "caught",
+          },
+          default: "dismiss",
+        },
+        choices: [],
+      },
+      dismiss: {
+        lines: [{ who: "carver", text: "I carve what I am paid for." }],
+        choices: [back("greet"), bye],
+      },
+      caught: {
+        lines: [
+          { who: "carver", text: "You have been in my lodge." },
+          {
+            who: "carver",
+            text: "Yes. I keep him whole. If the name is in every stone, the road cannot take him.",
+          },
+        ],
+        then: [{ set: "npc.carver_admitted", value: true }],
+        choices: [
+          {
+            text: "He could be named once, and let go.",
+            when: is("conclusion.name_unfinished"),
+            goto: "support",
+          },
+          back("greet"),
+          bye,
+        ],
+      },
+      admitted: {
+        lines: [
+          {
+            who: "carver",
+            text: "I have said it. Do not ask me to unsay it.",
+          },
+        ],
+        choices: [
+          {
+            text: "He could be named once, and let go.",
+            when: is("conclusion.name_unfinished"),
+            goto: "support",
+          },
+          { text: "Why keep cutting?", goto: "work" },
+          bye,
+        ],
+      },
+      support: {
+        lines: [
+          {
+            who: "carver",
+            text: "Finish the road-stone, then. Say his name and let the road keep it.",
+          },
+          {
+            who: "carver",
+            text: "I will not stand in the way.",
+          },
+        ],
+        then: [{ set: "npc.carver_support", value: true }],
+        choices: [bye],
+      },
+      after: {
+        lines: [
+          {
+            who: "carver",
+            text: "The name is yours to finish. I am too tired to hold it.",
+          },
+        ],
+        choices: [bye],
+      },
+    },
+    barks: [
+      { when: is("npc.carver_admitted"), text: "Whole account. Nothing given away." },
+      { text: "Stone remembers." },
+      { text: "Do not touch the bench." },
+    ],
+  },
+
+  warden: {
+    zone: "kethven",
+    role: "The warden",
+    places: [{ at: [10.6, -23.1, 1.2] }],
+    colors: { skin: 0xc8b596, cloth: 0x3f4a52 },
+    entry: [
+      { when: is("clue.warden_confession"), node: "confessed" },
+      { node: "greet" },
+    ],
+    nodes: {
+      greet: {
+        lines: [
+          {
+            who: "warden",
+            text: "The gate is shut for the night. State your business.",
+            alt: [
+              {
+                when: is("clue.warden_account"),
+                text: "You again. I have told you what I know.",
+              },
+            ],
+          },
+        ],
+        choices: [
+          { text: "What happened on the bridge?", goto: "account" },
+          {
+            text: "[Present evidence]",
+            when: is("clue.warden_account"),
+            goto: "present",
+          },
+          { text: "Who keeps the gate log?", goto: "log" },
+          bye,
+        ],
+      },
+      log: {
+        lines: [
+          {
+            who: "warden",
+            text: "I do. Comings, goings, weather. Nothing worth reading.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      account: {
+        lines: [
+          {
+            who: "warden",
+            text: "The carter went north alone to check the bridge. The storm took him.",
+          },
+          {
+            who: "warden",
+            text: "I found the sledge gone, and came back to shut the gate.",
+          },
+        ],
+        then: [{ clue: "warden_account" }],
+        choices: [back("greet"), bye],
+      },
+      present: {
+        lines: [{ who: "traveller", text: "You said he went alone." }],
+        present: {
+          clues: {
+            sledge_wreck: "caught",
+            bridge_name: "caught",
+            gate_log: "caught",
+            echo_bridge: "caught",
+          },
+          default: "shrug",
+        },
+        choices: [],
+      },
+      shrug: {
+        lines: [{ who: "warden", text: "That proves nothing about me." }],
+        choices: [back("greet"), bye],
+      },
+      caught: {
+        lines: [
+          {
+            who: "warden",
+            text: "…I was on the bridge. The parapet gave way under us.",
+          },
+          {
+            who: "warden",
+            text: "He shoved me clear. I could not get back to him before the ice took the sledge.",
+          },
+        ],
+        then: [{ clue: "warden_confession" }, { add: "trust.warden", by: 1 }],
+        choices: [
+          { text: "You came back alone and wrote nothing.", goto: "carver" },
+          back("greet"),
+          bye,
+        ],
+      },
+      carver: {
+        lines: [
+          {
+            who: "warden",
+            text: "The carver asked me to say he went alone. He said a finished name would kill him twice.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      confessed: {
+        lines: [
+          {
+            who: "warden",
+            text: "The gate is shut. What do you want?",
+            alt: [
+              {
+                when: atLeast("trust.warden", 1),
+                text: "I have been sleeping better. That is not your doing. Or it is.",
+              },
+            ],
+          },
+        ],
+        choices: [{ text: "Why did you hide it?", goto: "why" }, bye],
+      },
+      why: {
+        lines: [
+          {
+            who: "warden",
+            text: "I thought if no one said it, he would not be gone.",
+          },
+          {
+            who: "warden",
+            text: "If you see the innkeeper… tell her I am sorry.",
+          },
+        ],
+        choices: [bye],
+      },
+    },
+    barks: [
+      { when: is("clue.warden_confession"), text: "The bridge is not safe. Stay off it." },
+      { text: "Gate's shut. No one goes north tonight." },
+      { text: "The log is mine to keep." },
+    ],
+  },
+
+  shrine_keeper: {
+    zone: "kethven",
+    role: "The shrine-keeper",
+    places: [{ at: [10.4, -9.0, 0.9] }],
+    colors: { skin: 0xd8c7ad, cloth: 0x4f5a63 },
+    entry: [
+      { when: is("npc.shrine_keeper_support"), node: "support_done" },
+      { node: "greet" },
+    ],
+    nodes: {
+      greet: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "You are looking at the road-stones. They are all that is left of most of us here.",
+          },
+        ],
+        choices: [
+          { text: "What is the road-stone rite?", goto: "custom" },
+          { text: "This one is blank.", goto: "blank" },
+          { text: "The four turning stones are out of order.", goto: "stones" },
+          {
+            text: "Will you lead the rite for the carter?",
+            when: is("conclusion.roadstone_rite"),
+            goto: "support",
+          },
+          bye,
+        ],
+      },
+      custom: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "Cut the name in stone. Carry it to the road. Name it before the hamlet. Let it go.",
+          },
+          {
+            who: "shrine_keeper",
+            text: "In that order. The turning stones will not turn for a rite out of order.",
+          },
+        ],
+        then: [{ clue: "shrine_custom" }, { add: "trust.shrine_keeper", by: 1 }],
+        choices: [back("greet"), bye],
+      },
+      blank: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "That was the carter's stone. The carver shaved it bare and will not cut it again.",
+          },
+          {
+            who: "shrine_keeper",
+            text: "He says a finished stone gives the dead away.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      stones: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "They were turned wrong the day the carver brought the name home. I have not had the heart to right them alone.",
+          },
+        ],
+        choices: [back("greet"), bye],
+      },
+      support: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "If the four stones are set to the rite, I will say the words for him.",
+          },
+          {
+            who: "shrine_keeper",
+            text: "He should be let go.",
+          },
+        ],
+        then: [{ set: "npc.shrine_keeper_support", value: true }],
+        choices: [bye],
+      },
+      support_done: {
+        lines: [
+          {
+            who: "shrine_keeper",
+            text: "Turn the stones to the rite, and I will finish the name with you.",
+          },
+        ],
+        choices: [bye],
+      },
+    },
+    barks: [
+      { when: is("npc.shrine_keeper_support"), text: "Set the stones to the rite." },
+      { text: "The road keeps what we give it." },
+      { text: "Mind the paving; it is older than the hamlet." },
     ],
   },
 };

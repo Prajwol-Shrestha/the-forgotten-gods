@@ -51,6 +51,26 @@ export const clues = {
   // Echo (resonance): fragments seen at Echo sites with the relic.
   echo_procession: { type: 'echo', title: 'Echo: the procession', text: 'A frozen moment on the ice: the procession walking as the ice gives way. Their cloaks bear household marks, in order: hook, ring, cross, wave, two lines, triangle.' },
   echo_pool: { type: 'echo', title: 'Echo: the seal', text: 'A frozen moment at the deepest pool: a stone set into the water, holding something closed.' },
+  // --- Mission 2: Kethven (docs/MISSION2_DESIGN.md) ----------------------
+  // Objects and documents (interactables.ts).
+  shrine_inscription: { type: 'document', title: 'The way-shrine inscription', text: "The way-shrine's slab opens the road-stone rite with CUT and closes it with LET GO; the words between are worn almost smooth." },
+  road_stone: { type: 'observation', title: 'A shaved road-stone', text: 'A road-stone at the shrine has been freshly chiselled blank. A name was cut there once, and taken off.' },
+  bridge_name: { type: 'observation', title: 'The name on the bridge', text: "The carter's name is cut again and again into the bridge parapet, deeper and newer than any other name." },
+  sledge_wreck: { type: 'observation', title: 'The sledge in the ice', text: "The carter's sledge lies broken in Keth's stream with a load of grave-stones from Morhal spilled across the ice." },
+  inn_table: { type: 'object', title: 'A place kept at the table', text: 'The innkeeper keeps a second place laid at the wayhouse table: a clean cup, a lit lamp, bread gone hard.' },
+  unfinished_marker: { type: 'observation', title: 'An unfinished marker', text: "On the carver's bench a marker has only the first strokes of a name cut; the rest is still chalk." },
+  carver_ledger: { type: 'document', title: "The carver's ledger", text: "The carver's ledger lists the same name cut on the bridge, the gate, the shrine and again, ending: \"Whole account. Nothing given away.\"" },
+  account_stone: { type: 'object', title: 'The account stone', text: "A great slab in the carver's lodge is covered in one name cut over and over; the last of three charcoal panels is still blank." },
+  gate_log: { type: 'document', title: 'The gate log', text: 'The gate log reads "Carter north with sledge. Storm coming." and then "Back alone."; the next page is torn out.' },
+  rite_leaf: { type: 'document', title: 'The road-stone rite', text: 'The road-stone rite in four ordered steps: CUT the name in stone, CARRY it to the road, NAME it before the hamlet, LET IT GO.' },
+  // Testimony (dialogue.ts).
+  innkeeper_waits: { type: 'testimony', title: 'The innkeeper keeps his place', text: "The innkeeper's husband, the carter, went north before the storm and never came back; she keeps his place laid." },
+  warden_account: { type: 'testimony', title: 'The warden: "He went alone"', text: 'The warden says the carter went north alone to check the bridge and the ice took him.' },
+  warden_confession: { type: 'testimony', title: "The warden's account", text: 'The warden admits he was on the bridge when the parapet gave way: the carter shoved him clear, and he could not get back to him before the ice took the sledge.' },
+  carver_keeps: { type: 'testimony', title: 'The carver keeps the name', text: "The carver cuts the carter's name into every stone in Kethven and will not finish one; he means to keep the whole account." },
+  shrine_custom: { type: 'testimony', title: 'The road-stone rite', text: 'The shrine-keeper says the turning stones must be set to the road-stone rite: CUT, CARRY, NAME, LET IT GO.' },
+  // Echo (resonance), optional alternative route; granted on arrival in Kethven.
+  echo_bridge: { type: 'echo', title: 'Echo: the bridge', text: 'A frozen moment on the bridge: the carter shoves the warden toward the south bank as the parapet gives way behind him.' },
 } as const satisfies Record<string, ClueDef>
 
 export type ClueId = keyof typeof clues
@@ -101,6 +121,36 @@ export const conclusions = {
     title: 'The drowned were never given their rites',
     routes: [['custodian_journal', 'blank_marker'], ['custodian_journal', 'forgotten_home'], ['burial_niche', 'blank_marker'], ['custodian_confession', 'blank_marker']],
   },
+  // --- Mission 2: Kethven ------------------------------------------------
+  carter_missing: {
+    title: 'The carter went north before the storm and never came back',
+    routes: [['inn_table', 'innkeeper_waits'], ['gate_log', 'inn_table'], ['gate_log', 'innkeeper_waits']],
+  },
+  carter_dead: {
+    title: 'The carter died at the bridge, and his sledge went into the stream',
+    routes: [['sledge_wreck', 'bridge_name'], ['sledge_wreck', 'warden_confession'], ['sledge_wreck', 'echo_bridge'], ['gate_log', 'sledge_wreck']],
+  },
+  warden_left_him: {
+    title: 'The warden left the carter to die on the bridge',
+    routes: [['warden_account', 'gate_log'], ['warden_account', 'sledge_wreck'], ['warden_account', 'warden_confession']],
+    overturnedBy: ['warden_truth'],
+  },
+  warden_truth: {
+    title: 'The carter shoved the warden clear as the parapet gave way',
+    routes: [['warden_confession', 'bridge_name'], ['warden_confession', 'echo_bridge'], ['echo_bridge', 'bridge_name']],
+  },
+  carver_keeping: {
+    title: "The carver is keeping the carter's name in every stone",
+    routes: [['carver_ledger', 'account_stone'], ['account_stone', 'unfinished_marker'], ['carver_ledger', 'unfinished_marker'], ['account_stone', 'carver_keeps'], ['unfinished_marker', 'carver_keeps']],
+  },
+  roadstone_rite: {
+    title: 'In Kethven the dead are named once on a road-stone and let go',
+    routes: [['shrine_inscription', 'rite_leaf'], ['shrine_inscription', 'road_stone'], ['rite_leaf', 'road_stone'], ['shrine_inscription', 'shrine_custom'], ['rite_leaf', 'shrine_custom']],
+  },
+  name_unfinished: {
+    title: "The carter has never been given his road-stone rite",
+    routes: [['road_stone', 'unfinished_marker'], ['road_stone', 'carver_keeps'], ['unfinished_marker', 'rite_leaf'], ['road_stone', 'shrine_custom']],
+  },
 } as const satisfies Record<string, ConclusionDef>
 
 export type ConclusionId = keyof typeof conclusions
@@ -132,6 +182,21 @@ export const mainQuest = {
     { question: 'How does the forgetting spread?', answeredBy: 'forgetting_travels', hint: 'Follow the water: the well, its channel, the sluice.', when: concluded('custodian_beneath') },
     { question: 'What holds the rite?', answeredBy: 'seal_holds', hint: 'The sealed records, and what lies at the bottom.', when: concluded('custodian_beneath') },
     { question: 'Were the dead mourned?', answeredBy: 'never_given_rites', hint: "The custodian's journal, set beside the graves." },
+  ] satisfies SubQuestion[],
+}
+
+const arrived: Condition<GameFacts> = { fact: 'm2.arrived', op: '==', value: true }
+
+/** Mission 2 quest: six questions, gated by arrival and earlier conclusions as in Mission 1. */
+export const mainQuest2 = {
+  question: "Why can't Kethven let its carter go?",
+  parts: [
+    { question: 'Who is missing in Kethven?', answeredBy: 'carter_missing', hint: 'The wayhouse table and the gate log may say who is gone.', when: arrived },
+    { question: 'How did the carter die?', answeredBy: 'carter_dead', hint: 'Look at the bridge, the stream below it, and what the warden says.', when: arrived },
+    { question: 'What happened on the bridge?', answeredBy: 'warden_truth', hint: 'The warden was there. Set his account beside the bridge and the stream.', when: concluded('carter_dead') },
+    { question: 'What is the carver doing with the name?', answeredBy: 'carver_keeping', hint: "The carver's lodge: his ledger, his bench, the account stone.", when: arrived },
+    { question: 'What is the road-stone rite?', answeredBy: 'roadstone_rite', hint: 'The way-shrine slab, the rite leaf, and the row of road-stones.', when: arrived },
+    { question: 'Why has the carter no funeral?', answeredBy: 'name_unfinished', hint: 'The shaved road-stone, the unfinished marker, and what the carver and shrine-keeper say.', when: concluded('carver_keeping') },
   ] satisfies SubQuestion[],
 }
 
@@ -167,4 +232,32 @@ export const endings: Record<'break' | 'contain' | 'funeral' | 'leave', Conditio
     ],
   },
   leave: { all: [] },
+}
+
+export type Ending2 = 'release' | 'keep' | 'erase'
+
+/**
+ * Mission 2 ending availability (docs/MISSION2_DESIGN.md), stored in `m2.ending`
+ * so Mission 1's `ending` stays untouched. Release also needs the shrine-keeper's
+ * or the carver's support; Keep needs the carver to have admitted why he keeps it.
+ */
+export const m2Endings: Record<Ending2, Condition<GameFacts>> = {
+  release: {
+    all: [
+      { fact: 'm2.puzzle_rite', op: '==', value: true },
+      concluded('carter_dead'),
+      concluded('roadstone_rite'),
+      { any: [{ fact: 'npc.shrine_keeper_support', op: '==', value: true }, { fact: 'npc.carver_support', op: '==', value: true }] },
+    ],
+  },
+  keep: {
+    all: [
+      concluded('carver_keeping'),
+      concluded('name_unfinished'),
+      { fact: 'npc.carver_admitted', op: '==', value: true },
+    ],
+  },
+  erase: {
+    all: [concluded('carver_keeping'), concluded('carter_dead')],
+  },
 }

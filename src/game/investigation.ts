@@ -1,4 +1,4 @@
-import { clues, conclusions, HINT_AFTER_FAILURES, mainQuest, type ClueId, type ConclusionDef, type ConclusionId } from '../content/investigation'
+import { clues, conclusions, HINT_AFTER_FAILURES, mainQuest, mainQuest2, type ClueId, type ConclusionDef, type ConclusionId, type SubQuestion } from '../content/investigation'
 import type { GameFacts } from '../content/facts'
 import type { Input } from '../engine/input'
 import type { EventBus } from './events'
@@ -46,12 +46,24 @@ export const foundClues = (facts: F): ClueId[] => (Object.keys(clues) as ClueId[
 export const reachedConclusions = (facts: F): ConclusionId[] =>
   (Object.keys(conclusions) as ConclusionId[]).filter((c) => facts.get(`conclusion.${c}`))
 
-/** Journal questions, derived (never stored). */
-export function journalQuestions(facts: F) {
+function questQuestions(quest: { parts: readonly SubQuestion[] }, facts: F) {
   const hintsOn = facts.get('board.failed') >= HINT_AFTER_FAILURES
-  return mainQuest.parts
+  return quest.parts
     .filter((p) => !p.when || facts.evaluate(p.when))
     .map((p) => ({ question: p.question, answer: facts.get(`conclusion.${p.answeredBy}`) ? DEFS[p.answeredBy].title : null, hint: p.hint, hintShown: hintsOn }))
+}
+
+/** Journal questions, derived (never stored). Mission 2's appear once Kethven is reached. */
+export function journalQuestions(facts: F) {
+  const m1 = questQuestions(mainQuest, facts)
+  return facts.get('m2.arrived') ? [...m1, ...questQuestions(mainQuest2, facts)] : m1
+}
+
+/** Journal grouped by quest, for the notebook headings. */
+export function journalSections(facts: F): { question: string; parts: ReturnType<typeof questQuestions> }[] {
+  const sections = [{ question: mainQuest.question, parts: questQuestions(mainQuest, facts) }]
+  if (facts.get('m2.arrived')) sections.push({ question: mainQuest2.question, parts: questQuestions(mainQuest2, facts) })
+  return sections
 }
 
 /** "Clue recorded" / "Conclusion" notifications from fact changes. */

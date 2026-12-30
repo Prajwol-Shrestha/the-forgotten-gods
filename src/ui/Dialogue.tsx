@@ -15,6 +15,10 @@ const ACCENT: Record<NpcId, string> = {
   elder: "#9fb58a",
   hunter: "#c8a86a",
   child: "#d39a9a",
+  innkeeper: "#c98f72",
+  carver: "#a8a48c",
+  warden: "#8797aa",
+  shrine_keeper: "#b3a1c9",
 };
 const MOOD = ["Hostile", "Cold", "Wary", "Guarded", "Warm", "Open", "Trusting"];
 const CPS = 55; // typewriter characters per second

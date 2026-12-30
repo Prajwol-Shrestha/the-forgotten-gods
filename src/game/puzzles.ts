@@ -1,14 +1,15 @@
 import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { GameFacts } from '../content/facts'
-import { endings } from '../content/investigation'
+import { endings, m2Endings, type Ending2 } from '../content/investigation'
+import { riteSolved, type RiteStep } from '../content/mission2'
 import { barriers, MARKS, PROCESSION, SLUICE_GATES, SLUICE_SOLUTION, type Mark } from '../content/resonance'
 import type { Facts } from './facts'
-import { roadExit, roadExitDestination, type Ending } from '../content/endings'
+import { kethvenArrival, roadExit, roadExitDestination, type Ending } from '../content/endings'
 import type { PlayerSystem } from './player'
 import type { Game, System, Zone } from './runtime'
 
 type F = Facts<GameFacts>
-export type UseKind = 'marks_door' | 'sluice' | 'seal' | 'funeral' | 'leave' | 'finish'
+export type UseKind = 'marks_door' | 'sluice' | 'seal' | 'funeral' | 'leave' | 'rite_stones' | 'release' | 'keep' | 'erase' | 'finish'
 export type Gates = Record<(typeof SLUICE_GATES)[number], boolean>
 
 export const marksFound = (facts: F): Mark[] => MARKS.filter((m) => facts.get(`mark.${m}`))
@@ -17,6 +18,13 @@ export const marksFound = (facts: F): Mark[] => MARKS.filter((m) => facts.get(`m
 export const marksSolved = (slots: readonly (Mark | null)[]): boolean => PROCESSION.every((m, i) => slots[i] === m)
 
 export const sluiceSolved = (g: Gates): boolean => SLUICE_GATES.every((k) => g[k] === SLUICE_SOLUTION[k])
+
+/** Kethven's four turning stones: sets `m2.puzzle_rite` when the road-stone rite is in order. */
+export function solveRite(f: F, steps: readonly (RiteStep | null)[]): boolean {
+  if (!riteSolved(steps)) return false
+  f.set('m2.puzzle_rite', true, 'puzzle')
+  return true
+}
 
 const _p = new Vector3()
 
@@ -38,6 +46,8 @@ export class PuzzleSystem implements System {
     private readonly onEnding: (ending: Ending) => void,
     /** Zone travel requested by an ending/road handoff (main wires this to Session.travel). */
     private readonly onTravel?: (zone: 'kethven', spawn?: string) => void,
+    /** Called when a Mission 2 ending action is carried out. */
+    private readonly onEnding2?: (ending: Ending2) => void,
   ) {}
 
   open(kind: UseKind): void {
@@ -66,12 +76,27 @@ export class PuzzleSystem implements System {
     return true
   }
 
+  trySetRite(steps: readonly (RiteStep | null)[]): boolean {
+    if (!solveRite(this.facts, steps)) return false
+    this.game.notify('The four stones settle into line. Something in the shrine eases.')
+    return true
+  }
+
   /** Ending actions; each checks its own requirement (GDD §17.4). */
   carryOut(ending: Ending): boolean {
     if (this.facts.get('ending') !== '' || !this.facts.evaluate(endings[ending])) return false
     this.facts.set('ending', ending, 'ending')
     this.close()
     this.onEnding(ending)
+    return true
+  }
+
+  /** Mission 2 ending actions; each checks its own requirement (docs/MISSION2_DESIGN.md). */
+  carryOut2(ending: Ending2): boolean {
+    if (this.facts.get('m2.ending') !== '' || !this.facts.evaluate(m2Endings[ending])) return false
+    this.facts.set('m2.ending', ending, 'ending')
+    this.close()
+    this.onEnding2?.(ending)
     return true
   }
 
@@ -87,7 +112,17 @@ export class PuzzleSystem implements System {
   enterZone(zone: Zone): void {
     this.zoneId = zone.id
     this.traveling = false
-    if (zone.id === 'kethven' && !this.facts.get('m2.arrived')) this.facts.set('m2.arrived', true, 'travel')
+    if (zone.id === 'kethven') {
+      const first = !this.facts.get('m2.arrived')
+      this.facts.set('m2.arrived', true, 'travel')
+      // Mission 2 grants Echo on arrival if the traveller does not already carry it.
+      const echoFresh = !this.facts.get('echo.granted')
+      if (echoFresh) this.facts.set('echo.granted', true, 'travel')
+      if (first) {
+        const notice = kethvenArrival(this.facts.get('ending'))
+        this.game.notify(echoFresh ? `${notice} The relic answers this place; hold Q to listen for echoes.` : notice)
+      }
+    }
     for (const b of barriers.filter((x) => x.zone === zone.id)) {
       const size = b.max.map((v, i) => v - b.min[i]!) as [number, number, number]
       const water = b.look === 'water'

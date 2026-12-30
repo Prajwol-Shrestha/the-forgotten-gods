@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { GameFacts } from '../content/facts'
-import { endings } from '../content/investigation'
+import { endings, type Ending2 } from '../content/investigation'
+import { RITE_STEPS, riteStepLabels, type RiteStep } from '../content/mission2'
 import { markLabels, SLUICE_GATES, type Mark } from '../content/resonance'
 import type { Facts } from '../game/facts'
 import { marksFound, type Gates, type UseKind } from '../game/puzzles'
@@ -9,7 +10,9 @@ import type { Ending } from '../content/endings'
 export interface Puzzles {
   trySetMarks(slots: (Mark | null)[]): boolean
   pullSluice(g: Gates): boolean
+  trySetRite(steps: readonly (RiteStep | null)[]): boolean
   carryOut(ending: Ending): boolean
+  carryOut2(ending: Ending2): boolean
   finish(ending: Ending): boolean
   close(): void
 }
@@ -57,6 +60,34 @@ export function Puzzle({ kind, facts, puzzles }: { kind: UseKind; facts: Facts<G
             text="You could leave Morhal now, and let it keep forgetting. That ends your time here."
             action="Leave the village"
             onConfirm={() => puzzles.carryOut('leave')}
+            puzzles={puzzles}
+          />
+        )}
+        {kind === 'rite_stones' && <RiteStones puzzles={puzzles} />}
+        {kind === 'release' && (
+          <Confirm
+            title="The carter's road-stone"
+            text="The four turning stones stand in the rite, and someone stands ready to say the words. Finish the carter's name on the shaved road-stone, and Kethven can hold his funeral and let him go. This cannot be undone."
+            action="Complete the name on the road-stone"
+            onConfirm={() => puzzles.carryOut2('release')}
+            puzzles={puzzles}
+          />
+        )}
+        {kind === 'keep' && (
+          <Confirm
+            title="The last panel of the account stone"
+            text="The carver has admitted why he keeps the name. Finish the last blank panel, and the carter's name will be held whole in stone, never given to the road. This cannot be undone."
+            action="Finish the last panel"
+            onConfirm={() => puzzles.carryOut2('keep')}
+            puzzles={puzzles}
+          />
+        )}
+        {kind === 'erase' && (
+          <Confirm
+            title="The cut name"
+            text="Cut the carter's name out of the bridge parapet and the account stone. The keeping stops; whether he is remembered is left to the living. This cannot be undone."
+            action="Cut the name out of the stones"
+            onConfirm={() => puzzles.carryOut2('erase')}
             puzzles={puzzles}
           />
         )}
@@ -109,6 +140,43 @@ function MarksDoor({ facts, puzzles }: { facts: Facts<GameFacts>; puzzles: Puzzl
       </div>
       <button type="button" style={btn} onClick={tryDoor}>
         Press the door
+      </button>
+      <span aria-live="polite" style={{ marginLeft: 10, fontSize: 14 }}>
+        {msg}
+      </span>
+    </>
+  )
+}
+
+function RiteStones({ puzzles }: { puzzles: Puzzles }) {
+  const [slots, setSlots] = useState<(RiteStep | null)[]>(Array(4).fill(null))
+  const [msg, setMsg] = useState<string | null>(null)
+  const cycle = (i: number) => {
+    setMsg(null)
+    const options: (RiteStep | null)[] = [null, ...RITE_STEPS]
+    const next = options[(options.indexOf(slots[i]!) + 1) % options.length]!
+    setSlots(slots.map((s, j) => (j === i ? next : s)))
+  }
+  const turn = () => {
+    if (puzzles.trySetRite(slots)) puzzles.close()
+    else {
+      setMsg('The stones grind back to blank.')
+      setSlots(Array(4).fill(null))
+    }
+  }
+  return (
+    <>
+      <h2 style={h2}>The four turning stones</h2>
+      <p style={p}>Four stones ring the shrine slab. Each turns to show one word of the road-stone rite. Set them in the order the rite is worked.</p>
+      <div style={{ display: 'flex', gap: 8, margin: '10px 0' }}>
+        {slots.map((s, i) => (
+          <button key={i} type="button" style={runeStone} onClick={() => cycle(i)} aria-label={`Stone ${i + 1}: ${s ? riteStepLabels[s] : 'blank'}`}>
+            {s ? riteStepLabels[s] : '·'}
+          </button>
+        ))}
+      </div>
+      <button type="button" style={btn} onClick={turn}>
+        Turn the stones
       </button>
       <span aria-live="polite" style={{ marginLeft: 10, fontSize: 14 }}>
         {msg}
@@ -175,3 +243,4 @@ const h2: React.CSSProperties = { margin: '0 0 8px', fontWeight: 'normal', fontS
 const p: React.CSSProperties = { margin: '6px 0', lineHeight: 1.5 }
 const btn: React.CSSProperties = { font: '15px Georgia, serif', padding: '6px 14px', color: ink, background: 'rgba(43,38,32,0.1)', border: '1px solid rgba(43,38,32,0.45)', cursor: 'pointer' }
 const stone: React.CSSProperties = { width: 64, height: 64, font: '22px Georgia, serif', color: '#e8e4da', background: '#4a463f', border: '2px solid #2b2620', cursor: 'pointer' }
+const runeStone: React.CSSProperties = { ...stone, width: 78, padding: 4, fontSize: 16, lineHeight: 1.15 }

@@ -24,10 +24,18 @@ export const facts = {
   'trust.elder': { type: 'number', default: 0, min: -3, max: 3 },
   'trust.hunter': { type: 'number', default: 0, min: -3, max: 3 },
   'trust.child': { type: 'number', default: 0, min: -3, max: 3 },
+  'trust.innkeeper': { type: 'number', default: 0, min: -3, max: 3 },
+  'trust.carver': { type: 'number', default: 0, min: -3, max: 3 },
+  'trust.warden': { type: 'number', default: 0, min: -3, max: 3 },
+  'trust.shrine_keeper': { type: 'number', default: 0, min: -3, max: 3 },
   'npc.custodian_accused': { type: 'boolean', default: false },
   'npc.custodian_support': { type: 'boolean', default: false },
   'npc.elder_support': { type: 'boolean', default: false },
   'npc.hunter_path_shown': { type: 'boolean', default: false },
+  // Mission 2 (dialogue.ts): support for Release, and the carver's admission for Keep.
+  'npc.carver_support': { type: 'boolean', default: false },
+  'npc.carver_admitted': { type: 'boolean', default: false },
+  'npc.shrine_keeper_support': { type: 'boolean', default: false },
   'told.widow': { type: 'boolean', default: false },
   'told.elder': { type: 'boolean', default: false },
   // Resonance and puzzles (Stage 7).
@@ -39,6 +47,10 @@ export const facts = {
   ending: { type: 'string', default: '', options: ['', 'break', 'contain', 'funeral', 'leave'] },
   // Mission 2 (docs/MISSION2_DESIGN.md): arrived in Kethven.
   'm2.arrived': { type: 'boolean', default: false },
+  'm2.puzzle_rite': { type: 'boolean', default: false },
+  'm2.told.innkeeper': { type: 'boolean', default: false },
+  // Mission 2 ending carried out (separate from Mission 1's `ending`); '' while open.
+  'm2.ending': { type: 'string', default: '', options: ['', 'release', 'keep', 'erase'] },
 } as const satisfies FactRegistry
 
 export type GameFacts = typeof facts

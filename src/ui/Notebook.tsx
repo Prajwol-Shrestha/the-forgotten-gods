@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { clues, conclusions, mainQuest, type ClueId, type ConclusionId } from '../content/investigation'
+import { clues, conclusions, type ClueId, type ConclusionId } from '../content/investigation'
 import type { GameFacts } from '../content/facts'
 import type { Facts } from '../game/facts'
-import { connect, foundClues, isOverturned, journalQuestions, reachedConclusions } from '../game/investigation'
+import { connect, foundClues, isOverturned, journalSections, reachedConclusions } from '../game/investigation'
 import type { Panel } from '../game/runtime'
 
 type F = Facts<GameFacts>
@@ -42,23 +42,27 @@ function Journal({ facts }: { facts: F }) {
   return (
     <div style={columns}>
       <section style={{ flex: 1 }}>
-        <h2 style={h2}>{mainQuest.question}</h2>
-        <ul style={list}>
-          {journalQuestions(facts).map((q) => (
-            <li key={q.question} style={{ marginBottom: 10 }}>
-              <div style={{ opacity: q.answer ? 0.6 : 1 }}>{q.question}</div>
-              {q.answer ? (
-                <div style={answer}>{q.answer}</div>
-              ) : q.hintShown || asked.has(q.question) ? (
-                <div style={hintText}>{q.hint}</div>
-              ) : (
-                <button type="button" style={linkButton} onClick={() => setAsked(new Set(asked).add(q.question))}>
-                  Hint
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        {journalSections(facts).map((s) => (
+          <div key={s.question} style={{ marginBottom: 16 }}>
+            <h2 style={h2}>{s.question}</h2>
+            <ul style={list}>
+              {s.parts.map((q) => (
+                <li key={q.question} style={{ marginBottom: 10 }}>
+                  <div style={{ opacity: q.answer ? 0.6 : 1 }}>{q.question}</div>
+                  {q.answer ? (
+                    <div style={answer}>{q.answer}</div>
+                  ) : q.hintShown || asked.has(q.question) ? (
+                    <div style={hintText}>{q.hint}</div>
+                  ) : (
+                    <button type="button" style={linkButton} onClick={() => setAsked(new Set(asked).add(q.question))}>
+                      Hint
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
       <section style={{ flex: 1 }}>
         <h2 style={h2}>Clues ({found.length})</h2>

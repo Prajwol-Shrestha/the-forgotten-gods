@@ -33,6 +33,19 @@ export const echoSites: Record<string, EchoSite> = {
     clue: 'echo_pool',
     figures: [[0, -2, Math.PI], [1.2, -1.4, Math.PI * 0.8]],
   },
+  // Mission 2: the bridge at Kethven. The carter shoves the warden toward the south
+  // bank as the parapet gives way; the warden stumbles clear, the carter does not.
+  bridge: {
+    zone: 'kethven',
+    at: [0, 0.15, -34.8],
+    radius: 6.5,
+    clue: 'echo_bridge',
+    figures: [
+      [0.7, 2.6, Math.PI], // the warden, shoved toward the south bank
+      [-1.2, 0.2, -2.45], // the carter, braced at the broken west parapet
+      [0.2, 3.6, Math.PI], // the warden's footing giving way
+    ],
+  },
 }
 
 /** Strain (render-only, systems §13). Rises per Echo, decays slowly; locks Echo at 100 until below 50. */

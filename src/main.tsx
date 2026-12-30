@@ -17,7 +17,7 @@ import { PuzzleSystem } from './game/puzzles'
 import { CombatSystem } from './game/combat'
 import { SettingsStore } from './game/settings'
 import { cameraTuning } from './game/camera'
-import { epilogue } from './content/endings'
+import { epilogue, epilogue2 } from './content/endings'
 import { markLabels, markSources } from './content/resonance'
 import type { ClueId } from './content/investigation'
 import type { FactValues } from './game/facts'
@@ -59,6 +59,7 @@ const puzzles = new PuzzleSystem(
   player,
   (ending) => game.showEpilogue({ ending, ...epilogue(ending, session.facts.snapshot() as FactValues<GameFacts>) }),
   (zone, spawn) => void session.travel(zone, spawn),
+  (ending) => game.showEpilogue({ ending, ...epilogue2(ending, session.facts.snapshot() as FactValues<GameFacts>) }),
 )
 game.addSystem(puzzles)
 const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts, npcs, (use) => puzzles.open(use))

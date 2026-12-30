@@ -1,4 +1,5 @@
-/** Epilogue after an ending (GDD §17.4). Leaving ends the visit; others may walk the changed village. */
+/** Epilogue after an ending (GDD §17.4). Leaving ends the visit; others may walk the changed place. */
+const M2_ENDINGS = ['release', 'keep', 'erase']
 export function Epilogue({ epilogue, onWalk, onRestart }: { epilogue: { ending: string; title: string; paragraphs: string[] }; onWalk: () => void; onRestart: () => void }) {
   return (
     <div style={backdrop} role="dialog" aria-label={epilogue.title}>
@@ -12,7 +13,7 @@ export function Epilogue({ epilogue, onWalk, onRestart }: { epilogue: { ending: 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 26 }}>
           {epilogue.ending !== 'leave' && (
             <button type="button" style={btn} onClick={onWalk}>
-              Walk the village
+              {M2_ENDINGS.includes(epilogue.ending) ? 'Walk Kethven' : 'Walk the village'}
             </button>
           )}
           <button type="button" style={btn} onClick={onRestart}>

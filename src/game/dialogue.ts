@@ -162,8 +162,9 @@ interface Placed {
 }
 
 /**
- * Village NPCs: placed by fact rules, turn toward the traveller, keep personal
- * space, bark, and talk through DialogueRunner (systems §9).
+ * Zone NPCs (village, Kethven): placed by fact rules for their own zone, turn
+ * toward the traveller, keep personal space, bark, and talk through DialogueRunner
+ * (systems §9).
  * ponytail: no waypoint walking yet; NPCs stand at their rule's spot. Add paths when a scene needs movement.
  */
 export class NpcSystem implements System {
@@ -185,9 +186,9 @@ export class NpcSystem implements System {
 
   enterZone(zone: Zone): void {
     this.zone = zone;
-    if (zone.id !== "village") return;
     for (const id of Object.keys(NPCS) as NpcId[]) {
       const def = NPCS[id];
+      if (def.zone !== zone.id) continue;
       const figure = new Mannequin(def.colors);
       const root = new Group();
       root.name = `npc_${id}`;
