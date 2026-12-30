@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { epilogue } from '../content/endings'
+import { epilogue, roadExitDestination } from '../content/endings'
 import { facts as registry } from '../content/facts'
 import { clues, endings } from '../content/investigation'
 import { markSources, MARKS, PROCESSION } from '../content/resonance'
@@ -71,5 +71,11 @@ describe('endings, facts-level playthroughs (systems §14b)', () => {
   it('D: leaving is always possible', () => {
     expect(new Facts(registry).evaluate(endings.leave)).toBe(true)
     expect(epilogue('leave', snap(new Facts(registry))).title).toBe('The road')
+  })
+
+  it('travel handoff: the road leads to Kethven once Mission 1 has any ending', () => {
+    expect(roadExitDestination('')).toBe('leave')
+    for (const e of ['break', 'contain', 'funeral', 'leave'] as const) expect(roadExitDestination(e)).toBe('kethven')
+    expect(new Facts(registry).get('m2.arrived')).toBe(false)
   })
 })

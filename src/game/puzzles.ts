@@ -3,7 +3,7 @@ import type { GameFacts } from '../content/facts'
 import { endings } from '../content/investigation'
 import { barriers, MARKS, PROCESSION, SLUICE_GATES, SLUICE_SOLUTION, type Mark } from '../content/resonance'
 import type { Facts } from './facts'
-import { roadExit, type Ending } from '../content/endings'
+import { roadExit, roadExitDestination, type Ending } from '../content/endings'
 import type { PlayerSystem } from './player'
 import type { Game, System, Zone } from './runtime'
 
@@ -28,6 +28,7 @@ export class PuzzleSystem implements System {
   readonly name = 'puzzles'
   private shown: { id: string; mesh: Mesh; box: (typeof barriers)[number] }[] = []
   private zoneId = ''
+  private traveling = false
 
   constructor(
     private readonly game: Game,
@@ -35,6 +36,8 @@ export class PuzzleSystem implements System {
     private readonly player: PlayerSystem,
     /** Called when an ending action is carried out. */
     private readonly onEnding: (ending: Ending) => void,
+    /** Zone travel requested by an ending/road handoff (main wires this to Session.travel). */
+    private readonly onTravel?: (zone: 'kethven', spawn?: string) => void,
   ) {}
 
   open(kind: UseKind): void {
@@ -83,6 +86,8 @@ export class PuzzleSystem implements System {
 
   enterZone(zone: Zone): void {
     this.zoneId = zone.id
+    this.traveling = false
+    if (zone.id === 'kethven' && !this.facts.get('m2.arrived')) this.facts.set('m2.arrived', true, 'travel')
     for (const b of barriers.filter((x) => x.zone === zone.id)) {
       const size = b.max.map((v, i) => v - b.min[i]!) as [number, number, number]
       const water = b.look === 'water'
@@ -105,11 +110,17 @@ export class PuzzleSystem implements System {
     if (!c) return
     _p.copy(c.position).setY(c.position.y + 0.9)
     if (this.game.input.consumePress('finish') && this.facts.get('ending') === '' && !this.player.frozen && this.game.hud.getSnapshot().mode === 'explore') this.open('finish')
-    // Leaving on the road: turn the traveller back and ask (GDD §17.4: always available, with a confirmation).
+    // The road out of Morhal: before Mission 1 ends it turns the traveller back and asks
+    // (GDD §17.4); after any ending it carries on north to Kethven (Mission 2 handoff).
     const { min: rmin, max: rmax, back } = roadExit
-    if (this.zoneId === roadExit.zone && this.facts.get('ending') === '' && !this.player.frozen && _p.x > rmin[0] && _p.x < rmax[0] && _p.z > rmin[2] && _p.z < rmax[2]) {
-      c.teleport(new Vector3(back[0], back[1], back[2]), back[3])
-      this.open('leave')
+    if (this.zoneId === roadExit.zone && !this.player.frozen && _p.x > rmin[0] && _p.x < rmax[0] && _p.z > rmin[2] && _p.z < rmax[2]) {
+      if (roadExitDestination(this.facts.get('ending')) === 'leave') {
+        c.teleport(new Vector3(back[0], back[1], back[2]), back[3])
+        this.open('leave')
+      } else if (!this.traveling) {
+        this.traveling = true
+        this.onTravel?.('kethven', 'default')
+      }
     }
     for (const s of this.shown) {
       const open = this.facts.evaluate(s.box.open)

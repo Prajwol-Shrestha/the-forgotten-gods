@@ -33,7 +33,7 @@ describe('zone levels', () => {
         expect(spawnsOf(zone), `${id} ${n.name} -> ${zone}`).toContain(spawn)
       }
     }
-    expect(doors).toEqual(expect.arrayContaining(['village:TRIG_sanctuary', 'sanctuary:TRIG_exit']))
+    expect(doors).toEqual(expect.arrayContaining(['village:TRIG_sanctuary', 'sanctuary:TRIG_exit', 'kethven:TRIG_road']))
   })
 
   it('every zone file is catalogued', () => {

@@ -13,6 +13,14 @@ type V = FactValues<GameFacts>
 /** Walking out on the road (always available, with a confirmation). */
 export const roadExit = { zone: 'village', min: [-46, -5, 40] as const, max: [-40, 12, 46] as const, back: [-38, 0.2, 38, -Math.PI / 4] as const }
 
+/**
+ * Mission 2 travel handoff: while Mission 1 is unresolved the road offers the "leave"
+ * confirmation; once it has any ending, the road leads on to Kethven instead.
+ */
+export function roadExitDestination(ending: string): 'leave' | 'kethven' {
+  return ending === '' ? 'leave' : 'kethven'
+}
+
 export function epilogue(ending: Ending, f: V): { title: string; paragraphs: string[] } {
   const names = NAME_MARKERS.filter((m) => f[`name.${m}`]).length
   const widow = f['told.widow'] ? 'The widow still sets out two cups each morning. One morning, she says his name aloud, and weeps, and does not stop setting the second cup.' : null

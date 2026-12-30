@@ -53,8 +53,12 @@ const session = new Session(game, player, assets, localStorage, import.meta.env.
 game.addSystem(session)
 const npcs = new NpcSystem(game, session.facts, player, rig)
 game.addSystem(npcs)
-const puzzles = new PuzzleSystem(game, session.facts, player, (ending) =>
-  game.showEpilogue({ ending, ...epilogue(ending, session.facts.snapshot() as FactValues<GameFacts>) }),
+const puzzles = new PuzzleSystem(
+  game,
+  session.facts,
+  player,
+  (ending) => game.showEpilogue({ ending, ...epilogue(ending, session.facts.snapshot() as FactValues<GameFacts>) }),
+  (zone, spawn) => void session.travel(zone, spawn),
 )
 game.addSystem(puzzles)
 const interaction = new InteractionSystem(game, game.input, game.camera, player, rig, session.facts, npcs, (use) => puzzles.open(use))

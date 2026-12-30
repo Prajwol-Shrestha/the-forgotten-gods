@@ -37,6 +37,8 @@ export const facts = {
   'combat.nest_cleared': { type: 'boolean', default: false },
   // Ending carried out (Stage 8); '' while the mission is open.
   ending: { type: 'string', default: '', options: ['', 'break', 'contain', 'funeral', 'leave'] },
+  // Mission 2 (docs/MISSION2_DESIGN.md): arrived in Kethven.
+  'm2.arrived': { type: 'boolean', default: false },
 } as const satisfies FactRegistry
 
 export type GameFacts = typeof facts
