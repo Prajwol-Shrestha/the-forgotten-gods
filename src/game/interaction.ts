@@ -118,7 +118,8 @@ export class InteractionSystem implements System {
       this.camera.getWorldDirection(_forward)
       const next = pickFocus(_chest, _forward, candidates, (from, to, distance) => {
         const hit = this.collision?.raycast(from, _dir.subVectors(to, from).normalize(), distance)
-        return !hit || hit.distance > distance - 0.35 // the object's own collider may sit just in front of its anchor
+        // The object's own collider sits in front of its anchor: up to 0.6 m for thick ones (standing stones).
+        return !hit || hit.distance > distance - 0.6
       })
       if (next !== this.focus) {
         this.focus = next
