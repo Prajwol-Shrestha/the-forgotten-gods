@@ -2,10 +2,8 @@ import type { Condition } from '../game/facts'
 import type { GameFacts } from './facts'
 
 /**
- * Mission 1 investigation content (GDD §9, §17; systems §7). PLACEHOLDER WRITING:
- * every clue paraphrases GDD §17.3, and the conclusions restate §17.2/§17.4. The
- * clue → conclusion graph itself is a [PROPOSAL] for the greybox playtest (Stage 5 gate).
- * Echo and Testimony clues arrive with their systems (Stages 6–7) and add routes.
+ * Mission 1 investigation content (GDD §9, §17; systems §7). Clues
+ * follow GDD §17.3 and conclusions restate §17.2/§17.4; each conclusion has ≥ 2 routes.
  */
 export type ClueType = 'object' | 'document' | 'observation' | 'echo' | 'testimony'
 

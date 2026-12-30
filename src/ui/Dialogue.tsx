@@ -100,9 +100,6 @@ export function Dialogue({ view, talk }: { view: DialogueView; talk: Talk }) {
           >
             {MOOD[view.trust + 3]}
           </span>
-          <span style={{ marginLeft: "auto", fontSize: 11, opacity: 0.4 }}>
-            placeholder dialogue
-          </span>
         </div>
         {view.asked && (
           <p style={{ margin: "0 0 8px", fontStyle: "italic", opacity: 0.6 }}>

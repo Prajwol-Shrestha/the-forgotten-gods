@@ -3,7 +3,7 @@ import type { GameFacts } from "./facts";
 import type { ClueId } from "./investigation";
 
 /**
- * NPCs and conversations (systems §9–10). PLACEHOLDER WRITING: every line restates
+ * NPCs and conversations (systems §9–10). Writing follows
  * GDD §12/§17 (villagers go blank, misremember or lie; the custodian is compassionate,
  * not a villain, L-12). Roles only: names wait for the naming system (LORE_PROPOSALS §8).
  * Rules (checked by tests): ≤ 2 lines per beat, ≤ 5 choices (keys 1–5), every node reachable, an exit.

@@ -19,7 +19,6 @@ export function Epilogue({ epilogue, onWalk, onRestart }: { epilogue: { ending: 
             Start again
           </button>
         </div>
-        <div style={{ fontSize: 11, opacity: 0.45, marginTop: 18 }}>Placeholder epilogue text</div>
       </article>
     </div>
   )

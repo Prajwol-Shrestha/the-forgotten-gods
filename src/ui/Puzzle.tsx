@@ -55,7 +55,6 @@ export function Puzzle({ kind, facts, puzzles }: { kind: UseKind; facts: Facts<G
         <button type="button" style={{ ...btn, marginTop: 14 }} onClick={() => puzzles.close()}>
           {kind === 'leave' ? 'Stay (Esc)' : 'Step back (Esc)'}
         </button>
-        <div style={{ fontSize: 11, opacity: 0.5, marginTop: 8 }}>Placeholder puzzle (greybox)</div>
       </div>
     </div>
   )
