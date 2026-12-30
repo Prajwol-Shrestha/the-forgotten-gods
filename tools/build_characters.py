@@ -1,6 +1,7 @@
 """
-Morhal villagers: MPFB2 (MakeHuman for Blender) bodies dressed in vendored MakeHuman community
-clothing, hair and skins, on the same `game_engine` rig and retargeted UAL clips as the traveller
+Villagers of Morhal (Mission 1) and Kethven (Mission 2): MPFB2 (MakeHuman for Blender) bodies
+dressed in vendored MakeHuman community clothing, hair and skins, on the same `game_engine` rig
+and retargeted UAL clips as the traveller
 (build_traveller.py). One GLB per character: asset-src/exports/npc_<id>.glb.
 
   BLENDER_USER_RESOURCES=<scratch>/blender_user Blender -b --python tools/build_characters.py -- \
@@ -61,6 +62,36 @@ CHARACTERS = {
         hair=("ponytail01", (0.75, 0.58, 0.40)),
         clothes=[("toigo_wool_pants", (0.36, 0.30, 0.26)), ("punkduck_winter_boots", None),
                  ("mindfront_lusekofta", None)],
+    ),
+    # --- Mission 2: Kethven (docs/MISSION2_DESIGN.md) --------------------------
+    "innkeeper": dict(
+        macros=dict(gender=0.0, age=0.58, muscle=0.42, weight=0.64, height=0.45),
+        skin="middleage_caucasian_female", eyes="brown", eyebrows="eyebrow009",
+        hair=("braid01", (0.44, 0.32, 0.25)),
+        clothes=[("toigo_shift_dress", (0.42, 0.32, 0.27)), ("punkduck_winter_boots", None),
+                 ("mindfront_knitted_sweater_01", (0.52, 0.37, 0.29))],
+    ),
+    "carver": dict(
+        macros=dict(gender=1.0, age=0.82, muscle=0.4, weight=0.5, height=0.42),
+        skin="old_caucasian_male", eyes="grey", eyebrows="eyebrow001",
+        hair=("short02_grey", (0.98, 0.97, 0.94)),
+        beard=("rehmanpolanski_beard_viking_grey", (0.98, 0.97, 0.94)),
+        clothes=[("toigo_wool_pants", (0.36, 0.33, 0.30)), ("punkduck_medieval_boots", None),
+                 ("mindfront_lusekofta", (0.48, 0.44, 0.40))],
+    ),
+    "warden": dict(
+        macros=dict(gender=1.0, age=0.52, muscle=0.72, weight=0.62, height=0.6),
+        skin="middleage_caucasian_male", eyes="grey", eyebrows="eyebrow006",
+        hair=("short01", (0.27, 0.23, 0.20)), beard=("rehmanpolanski_beard_viking", (0.30, 0.25, 0.22)),
+        clothes=[("toigo_wool_pants", (0.28, 0.31, 0.35)), ("punkduck_medieval_boots", None),
+                 ("mindfront_knitted_sweater_01", (0.35, 0.41, 0.48))],
+    ),
+    "shrine_keeper": dict(
+        macros=dict(gender=0.0, age=0.72, muscle=0.35, weight=0.46, height=0.44),
+        skin="middleage_caucasian_female", eyes="grey", eyebrows="eyebrow009",
+        hair=("braid01", (0.86, 0.84, 0.80)),
+        clothes=[("toigo_shift_dress", (0.38, 0.42, 0.46)), ("punkduck_winter_boots", None),
+                 ("mindfront_knitted_sweater_01", (0.46, 0.50, 0.55))],
     ),
 }
 

@@ -37,3 +37,8 @@ attribution is required; we credit the creators anyway.
 | `nythvale/music/explore` | Long Winter | indieteur | https://opengameart.org/content/long-winter | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `nythvale/music/tension` | Dark Ambient Drone (loop) | tsorthan-grove | https://opengameart.org/content/dark-ambient-drone | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `nythvale/music/sanctuary` | Cold Silence | eponasoft | https://opengameart.org/content/cold-silence | CC0 1.0 | None (credited anyway) | Yes | 1 |
+
+Mission 2 roles reuse the existing CC0 voice recordings above, with per-role pitch/volume and no new
+files: `voice.innkeeper` → `shared/voice/widow` (esperar, 170766); `voice.carver` → `shared/voice/elder`
+(esperar, 170777); `voice.warden` → `shared/voice/hunter` (lipalearning, 427972); `voice.shrine_keeper`
+→ `shared/voice/custodian` (esperar, 170781).

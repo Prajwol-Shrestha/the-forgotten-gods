@@ -36,6 +36,11 @@ export const SOUNDS = {
   'voice.elder': { files: variants('shared/voice/elder', 3), volume: 0.5, pitch: 0.03 },
   'voice.hunter': { files: variants('shared/voice/hunter', 4), volume: 0.6, pitch: 0.05 },
   'voice.child': { files: variants('shared/voice/child', 4), volume: 0.45, pitch: 0.05 },
+  // Mission 2 (Kethven) roles reuse the existing CC0 hum/grunt clips, pitched per role (no new audio).
+  'voice.innkeeper': { files: variants('shared/voice/widow', 5), volume: 0.5, pitch: 0.04 },
+  'voice.carver': { files: variants('shared/voice/elder', 3), volume: 0.45, pitch: 0.02 },
+  'voice.warden': { files: variants('shared/voice/hunter', 4), volume: 0.55, pitch: 0.04 },
+  'voice.shrine_keeper': { files: ['01', '02', '04', '05'].map((n) => `shared/voice/custodian_${n}.mp3`), volume: 0.45, pitch: 0.06 },
 } as const satisfies Record<string, SoundDef>
 
 export type SoundId = keyof typeof SOUNDS

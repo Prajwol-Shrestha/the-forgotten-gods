@@ -1,6 +1,6 @@
 /** Credits screen (architecture §17: asset attributions ship with the game). Keep in step with the CREDITS.md files under public/assets. */
 export const credits: { section: string; lines: string[] }[] = [
-  { section: 'Aethra: The Forgotten Gods', lines: ['Mission 1: The Village That Forgot. A non-commercial project.'] },
+  { section: 'Aethra: The Forgotten Gods', lines: ['Missions 1–2: The Village That Forgot; Kethven, the Kept Name. A non-commercial project.'] },
   {
     section: 'Characters',
     lines: [

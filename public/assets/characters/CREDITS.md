@@ -21,10 +21,13 @@ undecided (D-05): neutral MakeHuman body settings, face covered by hood and scar
   from Poly Haven; see `../textures/CREDITS.md`.
 - **Status:** 19,534 triangles (budget 20k), 826 kB runtime GLB, meshopt-compressed.
 
-## npc_custodian / npc_widow / npc_elder / npc_hunter / npc_child.glb
+## npc_custodian / npc_widow / npc_elder / npc_hunter / npc_child / npc_innkeeper / npc_carver / npc_warden / npc_shrine_keeper.glb
 
 Built by `tools/build_characters.py`: MPFB 2.0 bodies (CC0 output, as above) on the `game_engine` rig,
-`Idle_Loop` retargeted from the UAL clips (CC0). Looks are a slice design choice, not canon (roles only).
+`Idle_Loop` retargeted from the UAL clips (CC0). Looks are a slice design choice, not canon (roles only;
+traveller face and names stay open, O-04/D-05). The four Mission 2 Kethven roles (innkeeper, carver,
+warden, shrine_keeper) reuse the same vendored assets and skins listed below; no new source assets were
+added for them (17,995–17,997 triangles each, 1.0–1.2 MB meshopt GLBs).
 Source files are vendored under `asset-src/characters/makehuman/` (textures downsized, opaque ones as JPEG).
 All from the MakeHuman community asset packs (https://static.makehumancommunity.org/assets/assetpacks.html),
 downloaded 2026-12-30; the licence is taken from each asset's own `.mhclo`/`.mhmat` header, not the pack.
