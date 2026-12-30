@@ -227,6 +227,7 @@ export class CombatSystem implements System {
     // Staff swing: raise in windup, sweep through in active, settle in recover.
     const goal = f.phase === 'windup' ? (f.attack === 'heavy' ? -2.4 : -1.6) : f.phase === 'active' ? 0.9 : -0.25
     this.staff.rotation.x += (goal - this.staff.rotation.x) * (1 - Math.exp(-(f.phase === 'active' ? 40 : 14) * frameTime))
+    this.staff.visible = f.phase !== 'idle' || this.danger > 0 // only out while fighting
     this.staff.rotation.z = f.combo === 2 && f.phase !== 'idle' ? 0.6 : 0
     for (const e of this.enemies) {
       e.root.position.copy(e.body.position)

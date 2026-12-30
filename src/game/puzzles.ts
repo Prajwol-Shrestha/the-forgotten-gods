@@ -8,7 +8,7 @@ import type { PlayerSystem } from './player'
 import type { Game, System, Zone } from './runtime'
 
 type F = Facts<GameFacts>
-export type UseKind = 'marks_door' | 'sluice' | 'seal' | 'funeral' | 'leave'
+export type UseKind = 'marks_door' | 'sluice' | 'seal' | 'funeral' | 'leave' | 'finish'
 export type Gates = Record<(typeof SLUICE_GATES)[number], boolean>
 
 export const marksFound = (facts: F): Mark[] => MARKS.filter((m) => facts.get(`mark.${m}`))
@@ -72,6 +72,15 @@ export class PuzzleSystem implements System {
     return true
   }
 
+  /** K shortcut: end the village on any ending, skipping its requirement. */
+  finish(ending: Ending): boolean {
+    if (this.facts.get('ending') !== '') return false
+    this.facts.set('ending', ending, 'ending')
+    this.close()
+    this.onEnding(ending)
+    return true
+  }
+
   enterZone(zone: Zone): void {
     this.zoneId = zone.id
     for (const b of barriers.filter((x) => x.zone === zone.id)) {
@@ -95,6 +104,7 @@ export class PuzzleSystem implements System {
     const c = this.player.controller
     if (!c) return
     _p.copy(c.position).setY(c.position.y + 0.9)
+    if (this.game.input.consumePress('finish') && this.facts.get('ending') === '' && !this.player.frozen && this.game.hud.getSnapshot().mode === 'explore') this.open('finish')
     // Leaving on the road: turn the traveller back and ask (GDD §17.4: always available, with a confirmation).
     const { min: rmin, max: rmax, back } = roadExit
     if (this.zoneId === roadExit.zone && this.facts.get('ending') === '' && !this.player.frozen && _p.x > rmin[0] && _p.x < rmax[0] && _p.z > rmin[2] && _p.z < rmax[2]) {

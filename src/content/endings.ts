@@ -62,7 +62,9 @@ export function epilogue(ending: Ending, f: V): { title: string; paragraphs: str
           `${leader} leads the village to the standing stones at dusk. One by one, the names you found are carved into the blank markers and spoken aloud, and with each name someone in the crowd begins to weep, and then to remember.`,
           names >= 6
             ? 'Every one of the drowned is named. Over the days that follow they come back to the village one memory at a time: a laugh, a song, a seat at a table.'
-            : `${names} of the drowned are named and remembered. Beside their stones the village raises one more, left blank, "for those we could not name".`,
+            : names === 0
+              ? 'None of the drowned can be named, so the village raises one stone for all of them, left blank, "for those we could not name".'
+              : `${names} of the drowned are named and remembered. Beside their stones the village raises one more, left blank, "for those we could not name".`,
           'The forgotten house is opened and its hearth relit. Grief arrives, as it always should have, but with a rite to hold it. Elyndra\'s finality is honoured, and Nymara\'s waters give back what they kept.',
           ...[widow, elder].filter((x): x is string => !!x),
           custodian,

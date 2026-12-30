@@ -13,7 +13,7 @@ export function Menu({ mode, onBegin, saves, settings }: { mode: 'start' | 'paus
   return (
     <div style={backdrop}>
       <h1 style={{ fontWeight: 'normal', fontSize: 34, letterSpacing: 4, margin: 0 }}>AETHRA</h1>
-      <div style={{ opacity: 0.7, letterSpacing: 2, marginBottom: 18 }}>{mode === 'start' ? 'The Forgotten Gods · greybox build' : 'Paused'}</div>
+      <div style={{ opacity: 0.7, letterSpacing: 2, marginBottom: 18 }}>{mode === 'start' ? 'The Forgotten Gods' : 'Paused'}</div>
       {page === 'main' && (
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'stretch', minWidth: 220 }}>
           <button type="button" style={btn} onClick={onBegin} autoFocus>
@@ -34,7 +34,7 @@ export function Menu({ mode, onBegin, saves, settings }: { mode: 'start' | 'paus
             Credits
           </button>
           <p style={{ opacity: 0.55, fontSize: 13, maxWidth: 420, textAlign: 'center', lineHeight: 1.5 }}>
-            WASD move · Shift run · mouse look · E interact · F lantern · Q (hold) echo · J journal · B board · left/right click strike · Space dodge · V first person · Esc pause
+            WASD move · Shift run · mouse look · E interact · F lantern · Q (hold) echo · J journal · B board · left/right click strike · Space dodge · V first person · K finish village · Esc pause
           </p>
         </nav>
       )}

@@ -10,8 +10,16 @@ export interface Puzzles {
   trySetMarks(slots: (Mark | null)[]): boolean
   pullSluice(g: Gates): boolean
   carryOut(ending: Ending): boolean
+  finish(ending: Ending): boolean
   close(): void
 }
+
+const FINISH: [Ending, string][] = [
+  ['funeral', 'Give the dead their funeral'],
+  ['contain', 'Contain the rite'],
+  ['break', 'Break the seal'],
+  ['leave', 'Leave the village'],
+]
 
 /** Puzzle and ending-action panels (mouse; Esc closes). */
 export function Puzzle({ kind, facts, puzzles }: { kind: UseKind; facts: Facts<GameFacts>; puzzles: Puzzles }) {
@@ -51,6 +59,17 @@ export function Puzzle({ kind, facts, puzzles }: { kind: UseKind; facts: Facts<G
             onConfirm={() => puzzles.carryOut('leave')}
             puzzles={puzzles}
           />
+        )}
+        {kind === 'finish' && (
+          <div>
+            <h2 style={h2}>Finish Morhal</h2>
+            <p style={p}>Skip ahead and end your time in the village. Pick how it ends:</p>
+            {FINISH.map(([e, label]) => (
+              <button key={e} type="button" style={{ ...btn, display: 'block', width: '100%', marginBottom: 8 }} onClick={() => puzzles.finish(e)}>
+                {label}
+              </button>
+            ))}
+          </div>
         )}
         <button type="button" style={{ ...btn, marginTop: 14 }} onClick={() => puzzles.close()}>
           {kind === 'leave' ? 'Stay (Esc)' : 'Step back (Esc)'}

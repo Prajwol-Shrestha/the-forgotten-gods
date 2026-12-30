@@ -17,6 +17,7 @@ choose what to do about it. There is no wrong ending, and you can walk away at a
 | B | Evidence board: connect clues into conclusions |
 | V | First / third person |
 | Left / right mouse, Space | Light / heavy strike, dodge (only needed under the mound) |
+| K | Finish the village now: pick any ending, skipping its requirements |
 | Esc | Pause, save, load, settings |
 
 A new game opens with a short flight over the village; Space skips it. The game autosaves at every door.

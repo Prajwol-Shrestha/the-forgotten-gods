@@ -426,6 +426,7 @@ const CONTROLS: [string, string][] = [
   ["LMB / RMB", "Light / heavy strike"],
   ["Space", "Dodge"],
   ["V", "First / third person"],
+  ["K", "Finish village (skip)"],
   ["Esc", "Pause"],
   ["Pad", "Sticks · A talk · B dodge · X/Y strike · ↑ view"],
 ];
