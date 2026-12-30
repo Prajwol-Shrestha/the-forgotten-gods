@@ -10,7 +10,6 @@ import { Dialogue, type Talk } from "./Dialogue";
 import { Puzzle, type Puzzles } from "./Puzzle";
 import { Epilogue } from "./Epilogue";
 import type { SettingsStore } from "../game/settings";
-import { playCinematic } from "../cinematic/cinematic";
 
 export function App({
   game,
@@ -19,7 +18,10 @@ export function App({
   talk,
   puzzles,
   settings,
+  intro,
 }: {
+  /** Opening flight (new game only); shows text lines through the callback. */
+  intro?: (showLine: (line: string | null) => void) => Promise<void>;
   game: GameApi;
   facts: Facts<GameFacts>;
   saves: Saves;
@@ -55,6 +57,7 @@ export function App({
   const [shownNotice, setShownNotice] = useState<string | null>(null);
   const [cinematicPlaying, setCinematicPlaying] = useState(false);
   const [cinematicDone, setCinematicDone] = useState(false);
+  const [introLine, setIntroLine] = useState<string | null>(null);
 
   useEffect(() => game.mount(container.current!), [game]);
   useEffect(() => {
@@ -106,25 +109,29 @@ export function App({
             <Menu
               mode={mode}
               onBegin={async () => {
-                if (mode === "start" && !cinematicDone) {
-                  setCinematicPlaying(true)
-                  try {
-                    await playCinematic(game, () => {})
-                  } finally {
-                    setCinematicDone(true)
-                    setCinematicPlaying(false)
-                  }
-                  game.begin()
-                  return
+                const first = mode === "start" && !cinematicDone && intro;
+                game.begin(); // pointer lock needs this click
+                if (!first) return;
+                setCinematicPlaying(true);
+                try {
+                  await intro(setIntroLine);
+                } finally {
+                  setCinematicDone(true);
+                  setCinematicPlaying(false);
                 }
-                game.begin()
               }}
               saves={saves}
               settings={settings}
             />
           )
         )}
-        {mode === "explore" && !panel && (
+        {cinematicPlaying && (
+          <div style={introStyle} aria-live="polite">
+            <p key={introLine ?? ""} style={introLineStyle}>{introLine}</p>
+            <span style={{ fontSize: 12, opacity: 0.55 }}>Space to skip</span>
+          </div>
+        )}
+        {mode === "explore" && !panel && !cinematicPlaying && (
           <dl style={controls} aria-label="Controls">
             {CONTROLS.map(([k, v]) => (
               <div key={k} style={{ display: "contents" }}>
@@ -444,4 +451,14 @@ const hint: React.CSSProperties = {
   opacity: 0.6,
   fontSize: 13,
   color: "#e8e4da",
+};
+
+const introStyle: React.CSSProperties = {
+  position: "absolute", left: 0, right: 0, bottom: "12%", display: "flex", flexDirection: "column",
+  alignItems: "center", gap: 14, color: "#ece6da", font: "20px Georgia, serif", textShadow: "0 1px 8px rgba(0,0,0,0.8)",
+  pointerEvents: "none", zIndex: 20,
+};
+const introLineStyle: React.CSSProperties = {
+  margin: 0, maxWidth: "min(760px, 86%)", textAlign: "center", lineHeight: 1.5, minHeight: "3em",
+  animation: "introFade 1.6s ease-out",
 };

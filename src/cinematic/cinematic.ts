@@ -1,208 +1,79 @@
-/**
- * Cinematic opening sequence (D-54 B4).
- *
- * Plays once when starting a new game. Uses the actual game environment,
- * ambient audio, and the game's visual style (grounded painterly realism).
- * Designed to be skipped and to transition seamlessly into the playable
- * Morhal village. No new rendering dependencies; only three.js and the
- * existing game systems.
- *
- * Lore compliance (D-05 / O-04 / D-54):
- * - Does not reveal the true origin of existence.
- * - Does not explain what happened to the gods.
- * - Does not reveal the true nature of the Hollow.
- * - Does not establish one definitive explanation for the Sundering.
- * - Does not portray the protagonist as a chosen one, reincarnation,
- *   secret god, or uniquely destined individual.
- * - Preserves the established ambiguity and contradictions in Aethra's
- *   history.
- */
-import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { GameApi } from '../game/runtime'
-
-/** How long the cinematic runs before offering the skip option. */
-const CINEMATIC_DURATION_S = 18
+import { CatmullRomCurve3, Vector3 } from 'three'
+import type { CameraRig } from '../game/camera'
+import type { PlayerSystem } from '../game/player'
+import type { Game } from '../game/runtime'
 
 /**
- * Plays the cinematic opening once.
- * The caller must ensure the renderer, scene and game state are ready.
- * Returns a promise that resolves when the cinematic concludes
- * (either naturally or after the user skips).
+ * Opening (new game only): one slow camera flight over Morhal through the game's own render
+ * path (tone mapping, grade, fog, ambience), with four lines of text, ending behind the
+ * traveller on the road. Skippable at any time (Space, Enter, click).
+ *
+ * Lore: says only what the player could know arriving (GDD §17.3 waystation letter); nothing
+ * about the gods, the Hollow or the Sundering; the traveller is ordinary (D-05).
  */
-export async function playCinematic(
-  game: GameApi,
-  onComplete: () => void,
-): Promise<void> {
-  const g = game as unknown as {
-    renderer: THREE.WebGLRenderer
-    scene: THREE.Scene
-    loop: { stop: () => void; start: () => void }
-  }
-  const renderer = g.renderer
-  const scene = g.scene
-  const loop = g.loop
+export const INTRO_LINES = [
+  'Nythvale. The far north, in the last weeks of winter.',
+  'A letter has travelled a month along the lake road, addressed to someone in a village called Morhal.',
+  'At the waystation, no one could say who it was for.',
+  'You are only a traveller. But someone should ask.',
+] as const
 
-  // Pause the normal game loop so it doesn't fight the cinematic camera.
-  loop.stop()
+/** Camera path over the village (world positions); the last shot looks at the traveller wherever they stand. */
+const PATH: { pos: [number, number, number]; look: [number, number, number] }[] = [
+  { pos: [72, 26, -72], look: [12, 0, -12] }, // far over the frozen lake
+  { pos: [38, 14, -32], look: [-4, 2, -10] }, // along the shore toward the roofs
+  { pos: [2, 9, -6], look: [-28, 4, -38] }, // over the square, the burial mound beyond
+  { pos: [-14, 12, 12], look: [-34, 1.5, 34] }, // out over the road
+  { pos: [-30, 7, 27], look: [-36, 1.4, 36] }, // down onto the traveller
+]
+const DURATION = 26
+const LINE_AT = [1.5, 7.5, 13.5, 19] // seconds; each line stays until the next (last until the end)
 
-  // Temporary cinematic camera.
-  const cinematicCam = new THREE.PerspectiveCamera(
-    60,
-    renderer.domElement.clientWidth / renderer.domElement.clientHeight,
-    0.1,
-    200,
-  )
-  const start = new THREE.Vector3(0, 8, 40)
-  const lake = new THREE.Vector3(-30, 2, -30)
-  const forest = new THREE.Vector3(-45, 3, 20)
-  const village = new THREE.Vector3(-8, 2, -12)
-  cinematicCam.position.copy(start)
-  cinematicCam.lookAt(0, 1, 0)
-  cinematicCam.up.set(0, 1, 0)
+const ease = (t: number) => t * t * (3 - 2 * t)
 
-  // Directional light (low sun).
-  const dirLight = new THREE.DirectionalLight(0xffc89a, 4.2)
-  dirLight.position.set(3, 6, -2)
-  dirLight.castShadow = false
-  scene.add(dirLight)
+/** Plays the intro; resolves when it ends or is skipped. The game loop keeps running. */
+export function playIntro(game: Game, rig: CameraRig, player: PlayerSystem, showLine: (line: string | null) => void): Promise<void> {
+  const cam = game.camera
+  const r = rig as unknown as { render: (alpha: number, frameTime: number) => void }
+  const keep = r.render
+  // Ends looking down at the traveller, then cuts to the play camera.
+  const endLook = new Vector3()
+  player.visual.getWorldPosition(endLook).y += 1.4
+  const pos = new CatmullRomCurve3(PATH.map((p) => new Vector3(...p.pos)), false, 'centripetal')
+  const look = new CatmullRomCurve3([...PATH.slice(0, -1).map((p) => new Vector3(...p.look)), endLook], false, 'centripetal')
+  const _p = new Vector3()
+  const _l = new Vector3()
+  player.frozen = true
+  let t = 0
+  let line = -1
 
-  // Hemisphere light.
-  const hemiLight = new THREE.HemisphereLight(0x2b3a55, 0x5d6673, 0.32)
-  scene.add(hemiLight)
-
-  // Audio listener on the cinematic camera.
-  const listener = new THREE.AudioListener()
-  cinematicCam.add(listener)
-
-  // Ambient audio (wind through trees).
-  const audioLoader = new THREE.AudioLoader()
-  let windAudio: THREE.Audio | null = null
-  try {
-    windAudio = await new Promise<THREE.Audio>((resolve, reject) => {
-      audioLoader.load(
-        '/assets/audio/nythvale/amb/wind_cold.mp3',
-        (buf) => {
-          const aud = new THREE.Audio(listener)
-          aud.setBuffer(buf)
-          aud.setLoop(true)
-          aud.setVolume(0.5)
-          aud.play()
-          resolve(aud)
-        },
-        undefined,
-        reject,
-      )
-    })
-  } catch {
-    // Audio is optional; continue silently.
-  }
-
-  // Orbit controls yoked to the cinematic camera (user cannot rotate/zoom).
-  const controls = new OrbitControls(cinematicCam, renderer.domElement)
-  controls.enableDamping = true
-  controls.dampingFactor = 0.1
-  controls.enableRotate = false
-  controls.enableZoom = false
-  controls.enablePan = false
-
-  // Camera animation legs.
-  const legs = [
-    { name: 'start', duration: 3, target: start },
-    { name: 'lake', duration: 4, target: lake },
-    { name: 'forest', duration: 4, target: forest },
-    { name: 'village', duration: 4, target: village },
-  ]
-
-  let elapsed = 0
-  let legIdx = 0
-  let raf = 0
-  let resolved = false
-  let last = performance.now()
-  const targetVector = new THREE.Vector3(0, 1, 0)
-
-  const cleanup = () => {
-    if (resolved) return
-    resolved = true
-    cancelAnimationFrame(raf)
-    controls.dispose()
-    scene.remove(dirLight)
-    scene.remove(hemiLight)
-    if (windAudio) {
-      windAudio.stop()
-      scene.remove(windAudio)
+  return new Promise((resolve) => {
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      r.render = keep
+      player.frozen = false
+      showLine(null)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', finish)
+      resolve()
     }
-    cinematicCam.remove(listener)
-    renderer.setViewport(0, 0, renderer.domElement.clientWidth, renderer.domElement.clientHeight)
-    loop.start()
-    onComplete()
-  }
-
-  const animate = (now: number) => {
-    if (resolved) return
-    const dt = Math.min(0.05, (now - last) / 1000)
-    last = now
-    elapsed += dt
-
-    while (legIdx < legs.length && elapsed >= legs[legIdx]!.duration) {
-      elapsed -= legs[legIdx]!.duration
-      legIdx++
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') finish()
     }
-    if (legIdx < legs.length) {
-      const leg = legs[legIdx]!
-      const t = 1 - Math.exp(-dt * 3)
-      cinematicCam.position.lerpVectors(cinematicCam.position, leg.target, t)
-      cinematicCam.lookAt(0, 1, 0)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', finish)
+    r.render = (_alpha, frameTime) => {
+      t += Math.min(frameTime, 0.1)
+      // Leaving play (Esc releases the pointer, a panel opens) ends the intro too.
+      const mode = game.hud.getSnapshot().mode
+      if (t >= DURATION || (mode !== 'explore' && mode !== 'start')) return void (finish(), keep.call(rig, _alpha, frameTime))
+      const u = ease(Math.min(1, t / DURATION))
+      cam.position.copy(pos.getPointAt(u, _p))
+      cam.lookAt(look.getPointAt(u, _l))
+      const next = LINE_AT.filter((s) => t >= s).length - 1
+      if (next !== line) showLine(INTRO_LINES[(line = next)] ?? null)
     }
-
-    controls.target.lerp(targetVector, 0.15)
-    controls.update()
-    renderer.setViewport(0, 0, renderer.domElement.clientWidth, renderer.domElement.clientHeight)
-    renderer.render(scene, cinematicCam)
-
-    // Auto-finish after all legs complete.
-    const total = legs.reduce((s, l) => s + l.duration, 0)
-    if (elapsed >= 0 && legIdx >= legs.length) {
-      cleanup()
-      return
-    }
-    // Allow skip any time after a short grace period.
-    if (skipRequested && elapsed >= 1) {
-      cleanup()
-      return
-    }
-    void total
-    raf = requestAnimationFrame(animate)
-  }
-
-  let skipRequested = false
-  const onKey = (e: KeyboardEvent) => {
-    if (e.code === 'Escape' || e.code === 'Space') {
-      skipRequested = true
-      if (elapsed >= CINEMATIC_DURATION_S) cleanup()
-    }
-  }
-  window.addEventListener('keydown', onKey)
-
-  // Ensure skip is possible once duration passes even without keypress timing issues.
-  const skipTimer = window.setTimeout(() => {
-    // Don't auto-skip; just make skip available. The user can press Esc/Space.
-  }, CINEMATIC_DURATION_S * 1000)
-
-  raf = requestAnimationFrame(animate)
-
-  // Also resolve when cinematic naturally ends (legs exhausted) - handled in animate().
-  // But we also need to return a promise that resolves on cleanup.
-  await new Promise<void>((resolve) => {
-    const check = () => {
-      if (resolved) {
-        window.removeEventListener('keydown', onKey)
-        window.clearTimeout(skipTimer)
-        resolve()
-        return
-      }
-      requestAnimationFrame(check)
-    }
-    requestAnimationFrame(check)
   })
 }

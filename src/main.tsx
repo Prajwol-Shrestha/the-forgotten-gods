@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { playIntro } from './cinematic/cinematic'
 import { CameraRig } from './game/camera'
 import { InteractionSystem } from './game/interaction'
 import { LanternSystem } from './game/lantern'
@@ -143,6 +144,6 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App game={game} facts={session.facts} saves={session} talk={npcs} puzzles={puzzles} settings={settings} />
+    <App game={game} facts={session.facts} saves={session} talk={npcs} puzzles={puzzles} settings={settings} intro={(show) => playIntro(game, rig!, player, show)} />
   </StrictMode>,
 )
