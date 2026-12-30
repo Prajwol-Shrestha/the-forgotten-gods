@@ -29,6 +29,11 @@ attribution is required; we credit the creators anyway.
 | `shared/sfx/hit` | Thud / Falling on wooden floor / Snapping, breaking neck | Breviceps | https://freesound.org/people/Breviceps/sounds/447922/ | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `shared/sfx/echo_bowl` | SingingBowl.wav | Monkay | https://freesound.org/people/Monkay/sounds/48325/ | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `shared/ui/discovery` | singing bell hit 2.wav | ryancacophony | https://freesound.org/people/ryancacophony/sounds/202017/ | CC0 1.0 | None (credited anyway) | Yes | 1 |
+| `shared/voice/custodian` | Hmm Ahh.wav | esperar | https://freesound.org/people/esperar/sounds/170781/ | CC0 1.0 | None (credited anyway) | Yes | 4 |
+| `shared/voice/elder` | hmmm question 2.wav | esperar | https://freesound.org/people/esperar/sounds/170777/ | CC0 1.0 | None (credited anyway) | Yes | 3 |
+| `shared/voice/hunter` | male grunt.wav | lipalearning | https://freesound.org/people/lipalearning/sounds/427972/ | CC0 1.0 | None (credited anyway) | Yes | 4 |
+| `shared/voice/widow` | Hmms various 2.wav | esperar | https://freesound.org/people/esperar/sounds/170766/ | CC0 1.0 | None (credited anyway) | Yes | 5 |
+| `shared/voice/child` | Hmms various 1.wav | esperar | https://freesound.org/people/esperar/sounds/170767/ | CC0 1.0 | None (credited anyway) | Yes | 4 |
 | `nythvale/music/explore` | Long Winter | indieteur | https://opengameart.org/content/long-winter | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `nythvale/music/tension` | Dark Ambient Drone (loop) | tsorthan-grove | https://opengameart.org/content/dark-ambient-drone | CC0 1.0 | None (credited anyway) | Yes | 1 |
 | `nythvale/music/sanctuary` | Cold Silence | eponasoft | https://opengameart.org/content/cold-silence | CC0 1.0 | None (credited anyway) | Yes | 1 |

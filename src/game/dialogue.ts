@@ -306,7 +306,10 @@ export class NpcSystem implements System {
           (b) => !b.when || this.facts.evaluate(b.when),
         );
         const pick = lines[Math.floor(Math.random() * lines.length)];
-        if (pick) this.game.bark(`${NPCS[p.id].role}: ${pick.text}`);
+        if (pick) {
+          this.game.bark(`${NPCS[p.id].role}: ${pick.text}`);
+          this.onSpeak?.(p.id);
+        }
       }
     }
   }
@@ -315,7 +318,11 @@ export class NpcSystem implements System {
     for (const p of this.placed) p.figure.update(0, 1.8, 4.4, frameTime);
   }
 
+  /** Voice cue per NPC line (set by main: plays the speaker's hum). */
+  onSpeak?: (npc: NpcId) => void;
+
   private show(view: DialogueView | null): void {
+    if (view && this.runner.npc && view.lines.some((l) => l.who !== "You")) this.onSpeak?.(this.runner.npc);
     if (view) this.game.setDialogue(view);
     else this.end();
   }

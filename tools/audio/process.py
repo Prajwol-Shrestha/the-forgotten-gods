@@ -43,6 +43,12 @@ RECIPES = [
     # Echo / discovery
     dict(out="shared/sfx/echo_bowl", src="fs:48325", kind="shot", start=0, dur=12, lufs=-24),
     dict(out="shared/ui/discovery", src="fs:202017", kind="shot", start=0, dur=8, lufs=-24),
+    # Villager voices: wordless hums and grunts cut from vocal takes; `rate` re-pitches (older/younger).
+    dict(out="shared/voice/custodian", src="fs:170781", kind="slice", start=0, dur=39.8, count=5, gap=1.2, maxlen=1.3),
+    dict(out="shared/voice/elder", src="fs:170777", kind="slice", start=0, dur=10.6, count=3, gap=1.2, maxlen=1.5, rate=0.86),
+    dict(out="shared/voice/hunter", src="fs:427972", kind="slice", start=0, dur=16.3, count=4, gap=1.0, maxlen=1.0),
+    dict(out="shared/voice/widow", src="fs:170766", kind="slice", start=0, dur=32.4, count=5, gap=1.2, maxlen=1.3),
+    dict(out="shared/voice/child", src="fs:170767", kind="slice", start=0, dur=15.0, count=4, gap=1.0, maxlen=1.1, rate=1.3),
     # Music
     dict(out="nythvale/music/explore", src="oga:Long%20Winter_0.mp3", kind="music", lufs=-23),
     dict(out="nythvale/music/tension", src="oga:dark_ambient_drone_loop.flac", kind="music", lufs=-24, dur=150),
@@ -170,6 +176,7 @@ def main(dl, out):
                 f = f"{dst}_{n:02d}.mp3"
                 pre = f"afade=t=in:d=0.004,afade=t=out:st={max(0, d - 0.06)}:d=0.06"
                 g = peak_gain(p, r["start"] + s, d, pre)
+                if "rate" in r: pre += f",asetrate={SR}*{r['rate']},aresample={SR}"
                 ff("-ss", str(r["start"] + s), "-t", str(d), "-i", p, "-af", f"{pre},volume={g:.2f}dB",
                    "-ac", "1", "-ar", str(SR), "-c:a", "libmp3lame", "-b:a", "96k", f)
                 files.append(f)

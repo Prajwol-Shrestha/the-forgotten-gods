@@ -30,6 +30,12 @@ export const SOUNDS = {
   'swing.heavy': { files: ['shared/sfx/swing_heavy.mp3'], volume: 0.55, pitch: 0.05 },
   hit: { files: ['shared/sfx/hit.mp3'], volume: 0.7, pitch: 0.1 },
   'echo.enter': { files: ['shared/sfx/echo_bowl.mp3'], volume: 0.45, pitch: 0.03 },
+  // Villager voices: a wordless hum or grunt as each line starts (no recorded dialogue).
+  'voice.custodian': { files: ['01', '02', '04', '05'].map((n) => `shared/voice/custodian_${n}.mp3`), volume: 0.5, pitch: 0.04 },
+  'voice.widow': { files: variants('shared/voice/widow', 5), volume: 0.5, pitch: 0.04 },
+  'voice.elder': { files: variants('shared/voice/elder', 3), volume: 0.5, pitch: 0.03 },
+  'voice.hunter': { files: variants('shared/voice/hunter', 4), volume: 0.6, pitch: 0.05 },
+  'voice.child': { files: variants('shared/voice/child', 4), volume: 0.45, pitch: 0.05 },
 } as const satisfies Record<string, SoundDef>
 
 export type SoundId = keyof typeof SOUNDS

@@ -98,6 +98,7 @@ session.events.on('fact:changed', ({ key, value }) => {
 })
 // Audio starts on the first click (browsers need a user gesture); resume() is idempotent.
 const audio = new AudioEngine()
+npcs.onSpeak = (npc) => audio.play(`voice.${npc}`)
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => audio.resume(), { signal: game.signal })
 const combat = new CombatSystem(game, game.input, player, session.facts, settings.value, audio)
 game.addSystem(

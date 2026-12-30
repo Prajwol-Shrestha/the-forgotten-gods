@@ -18,7 +18,7 @@ export const credits: { section: string; lines: string[] }[] = [
   {
     section: 'Sound',
     lines: [
-      'Field recordings from Freesound (CC0 1.0): klangfabrik, DBlover, surrey_film, audible-edge, Franki-01234, Vrymaa, Sclolex, florianreichelt, mshahen, SecureSubset, kyles, amholma, kbnevel, Mafon2, trettfilms, davidbain, Dalesome, qubodup, Breviceps, Monkay.',
+      'Field recordings from Freesound (CC0 1.0): klangfabrik, DBlover, surrey_film, audible-edge, Franki-01234, Vrymaa, Sclolex, florianreichelt, mshahen, SecureSubset, kyles, amholma, kbnevel, Mafon2, trettfilms, davidbain, Dalesome, qubodup, Breviceps, Monkay, ryancacophony. Villager voices: esperar, lipalearning.',
     ],
   },
   { section: 'Built with', lines: ['three.js, React, Vite, glTF-Transform, meshoptimizer, Blender, MPFB 2.'] },
