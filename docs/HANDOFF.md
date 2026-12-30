@@ -1,7 +1,7 @@
 # Handoff prompt: Aethra: The Forgotten Gods
 
 You are taking over development of **Aethra: The Forgotten Gods**, a browser-based, single-player 3D narrative and exploration adventure.
-The repository is at `/Users/prajwolshrestha/workspace/personal/the-forgotten-gods` on branch `main`, last commit `42c2722`.
+The repository is at `/Users/prajwolshrestha/workspace/personal/the-forgotten-gods` on branch `main`. Vercel deploys every push to `main`.
 Several commits are not pushed yet; don't push or merge without asking the owner.
 
 ## Read first (source of truth, in this order)
@@ -74,24 +74,22 @@ Several commits are not pushed yet; don't push or merge without asking the owner
   - Escalate anything blocked, anything that changes canon, and anything destructive or irreversible.
   - Keep docs and the decision register current. Capture screenshots of visual milestones.
 
-## State as of handoff
-- **Done:**
-  - Roadmap stages 1–10 (engineering).
-  - B1 lighting (approved).
-  - B3 so far: smooth shading, finer terrain, photo-card firs, culled merging, paths painted into the terrain.
-  - B4 traveller draft.
-  - Sourced audio (D-56).
-  - First-person view (V key, d-pad up).
-  - Dialogue ducking.
-- **Not done (priority order):**
-  1. **B2: one high-quality Morhal longhouse.** Notched log corners, door and frame, shutters, stone footing, a roof with proper snow, interior. It must stay a repeatable pipeline in `build_village.py`, not a one-off (D-54d). Report visuals and cost.
-  2. **Re-measure GPU timings** with `__bench.run()` while the browser window is visible. Hidden windows throttle rendering and give meaningless numbers. Update `B3_PROGRESS.md`.
-  3. **Remaining B3 items:** an impostor LOD and instancing for distant firs (the main triangle cost); slope-based exposed earth and rock; CC0 rock scans instead of displaced icospheres; a props kit (fences, woodpiles, carts, drying racks).
-  4. **B4 polish:** looser garments (hand-modelled, or CC0 MakeHuman clothing with per-asset licence checks), and a narrower idle stance. Skin and face wait for O-04.
-  5. **B4 full evaluation:** go/no-go report for the environment rebuild. No full rebuild until the owner reviews it (D-54f).
-  6. **Then:** continue the gameplay, exploration, investigation, audio and narrative systems per the design docs.
-- **Waiting on the owner:** O-01 (reference Mac), O-02 (Sonniss and Pixabay audio), O-03 (Freesound originals), O-04 (traveller appearance), and review of D-57.
-- **Untracked files I did not write:** `docs/BLOOD_*.md` and `docs/benchmark/BLOOD_BENCHMARK_SPEC.md`. Ask the owner before committing, editing or deleting them.
+## State as of handoff (2026-12-30)
+- **Playable end to end:** Mission 1 can be completed in the running game: every clue, household mark,
+  lantern name, board conclusion, both sanctuary puzzles and all four endings are wired (scripted
+  playthrough, D-59). Player guide: `docs/WALKTHROUGH.md`.
+- **Done:** roadmap stages 1–10; B1 lighting; B2 longhouse kit (`tools/longhouse.py`); B3 environment
+  pass; final Mission 1 writing; sourced audio (D-56); first-person view; opening flight
+  (`src/cinematic/cinematic.ts`); real villagers (`tools/build_characters.py`) and a re-dressed traveller.
+- **Characters:** rebuilding needs MPFB2 in an isolated Blender config (see `build_traveller.py`), then
+  `build_traveller.py` / `build_characters.py`, then `BLENDER=/nonexistent node tools/assets.mjs` to
+  compress without rebuilding zones. Garment tints travel in the material name (`__t<rrggbb>`).
+- **Next, if anyone continues:** GPU timings with the window visible (`__bench.run()`); impostor LOD for
+  distant firs; rock scans and a props kit; NPC idle variety and walking routes; face detail on NPCs.
+- **Waiting on the owner:** O-01 (reference Mac), O-02/O-03 (audio sources), O-04 (traveller
+  appearance), review of D-57 to D-59.
+- **Untracked files not written by an agent:** `docs/BLOOD_*.md`, `docs/benchmark/BLOOD_BENCHMARK_SPEC.md`,
+  `pnpm-lock.yaml` (the project uses npm). Ask before touching them.
 
 ## Working method
 - Before each change, read the code it touches.
