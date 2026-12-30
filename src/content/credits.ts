@@ -5,7 +5,7 @@ export const credits: { section: string; lines: string[] }[] = [
     section: 'Characters',
     lines: [
       'Bodies made with MPFB 2 (MakeHuman for Blender); MakeHuman base mesh, skins, eyes, eyebrows and hair by the MakeHuman team (CC0 1.0).',
-      'Clothing from the MakeHuman community asset packs: MRT, janexx, Donitz, Rehman Polanski (CC0 1.0); Mindfront (CC BY 4.0); punkduck (CC BY 4.0 and CC BY 3.0). creativecommons.org/licenses/by/4.0',
+      'Clothing from the MakeHuman community asset packs: MRT, Donitz, Rehman Polanski (CC0 1.0); Mindfront (CC BY 4.0); punkduck (CC BY 4.0 and CC BY 3.0). creativecommons.org/licenses/by/4.0',
       'Animation: "Universal Animation Library" by Quaternius (CC0 1.0), retargeted.',
     ],
   },

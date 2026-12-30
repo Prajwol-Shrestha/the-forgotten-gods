@@ -35,12 +35,14 @@ Assets whose files carry an AGPL notice were left out.
 | Skins `middleage_caucasian_female/male`, `old_caucasian_male`, `young_caucasian_female` | MakeHuman team | CC0 | makehuman_system_assets |
 | Eyes `low-poly` + brown/bluegreen/grey materials, eyebrows 001/006/009, hair `short01`, `short02`, `short04`, `braid01`, `ponytail01` | MakeHuman team | CC0 | makehuman_system_assets |
 | `toigo_wool_pants`, `toigo_shift_dress` | MRT | CC0 | pants01, dress01 |
-| `janexx_old_female_sweater` | janexx | CC0 | shirts02 |
-| `mindfront_knitted_sweater_01`, `mindfront_cardigan_long_open_front`, `mindfront_lusekofta` | Mindfront | **CC BY 4.0** | shirts02 |
+| `mindfront_knitted_sweater_01`, `mindfront_lusekofta` | Mindfront | **CC BY 4.0** | shirts02 |
 | `punkduck_medieval_boots` | punkduck | **CC BY 4.0** | shoes03 |
 | `punkduck_winter_boots` | punkduck | **CC BY 3.0** | shoes03 |
 | `donitz_monk_robe`, `donitz_monk_robe_hood_down` | Donitz | CC0 | suits02 |
 | `rehmanpolanski_beard_viking` | Rehman Polanski | CC0 | bodyparts05 |
+
+The elder's `short02_grey` hair and `rehmanpolanski_beard_viking_grey` beard are desaturated copies of
+the CC0 originals (same meshes; textures processed with ffmpeg).
 
 CC BY attribution (shown in the in-game credits): clothing by Mindfront and punkduck, MakeHuman community,
 https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/3.0/.
